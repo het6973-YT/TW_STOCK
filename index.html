@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>財報轉折與投資評級儀表板 v2 | Financial Inflection & Rating System</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+    }
+
+    /* Header & Toolbar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .search-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .input-group {
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 6px 4px 12px;
+    }
+    .input-group input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14px;
+      width: 125px;
+      outline: none;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); color: #fff; }
+    .btn-lock {
+      background: rgba(167, 139, 250, 0.14);
+      border-color: rgba(167, 139, 250, 0.45);
+      color: #ddd6fe;
+    }
+    .btn-lock.unlocked {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+
+    /* Watchlist & Demo strip */
+    .quick-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .chip-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip:hover, .chip.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+    }
+    .chip .remove-x { color: var(--muted); font-weight: bold; margin-left: 2px; }
+    .chip .remove-x:hover { color: var(--red); }
+
+    /* Status Banner */
+    .status-bar {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .status-bar.show { display: flex; }
+    .status-info { background: var(--blue-bg); border: 1px solid rgba(59,130,246,0.4); color: #93c5fd; }
+    .status-error { background: var(--red-bg); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+    .status-success { background: var(--green-bg); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+
+    /* Cards & Grid */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-subtitle { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+    /* Hero Summary Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .gauge-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #gaugeChart { width: 100%; height: 205px; }
+    .rating-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      margin-top: -12px;
+      margin-bottom: 8px;
+    }
+    .badge-strong { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.45); }
+    .badge-hold { background: var(--blue-bg); color: #60a5fa; border: 1px solid rgba(59,130,246,0.45); }
+    .badge-watch { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.45); }
+    .badge-sell { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.45); }
+
+    .score-breakdown-pill {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+    .score-breakdown-pill strong { color: var(--text); }
+
+    .inflection-tag {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .stock-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .stock-name { font-size: 22px; font-weight: 800; }
+    .stock-meta { font-size: 12px; color: var(--muted); }
+
+    /* Dimension Progress Bars */
+    .dim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .dim-item {
+      background: var(--bg);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .dim-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .dim-bar-bg {
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .dim-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    /* Special Adjustment Banner */
+    .adj-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--purple-bg);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+    .adj-items { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+    /* Diagnosis & Red Flags */
+    .diagnosis-box {
+      background: rgba(30, 41, 59, 0.55);
+      border-left: 3px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .flags-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .flag-item {
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .flag-red { background: var(--red-bg); border: 1px solid rgba(239,68,68,0.35); color: #fecaca; }
+    .flag-amber { background: var(--amber-bg); border: 1px solid rgba(245,158,11,0.35); color: #fde68a; }
+    .flag-ok { background: var(--green-bg); border: 1px solid rgba(16,185,129,0.35); color: #a7f3d0; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-value { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+    .kpi-deltas { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; }
+    .delta-row { display: flex; justify-content: space-between; color: var(--muted); }
+    .up { color: var(--green); font-weight: 700; }
+    .down { color: var(--red); font-weight: 700; }
+    .flat { color: var(--muted); font-weight: 600; }
+
+    /* Charts Grid */
+    .charts-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .charts-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 1.3fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .chart-box { width: 100%; height: 310px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; font-weight: 600; }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.7);
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 640px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 17px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    .modal input[type="text"], .modal input[type="password"], .modal input[type="number"], .modal textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    .form-section {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .form-section h3 {
+      font-size: 13.5px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 64px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .threshold-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .threshold-grid label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .charts-grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .charts-grid-2 { grid-template-columns: 1fr; }
+      .dim-grid { grid-template-columns: 1fr; }
+      .slider-row { grid-template-columns: 130px 1fr 56px; }
+      .threshold-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .topbar { padding: 14px; }
+      .input-group input { width: 95px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">FA2</div>
+        <div>
+          <h1>財報轉折與投資評級儀表板 v2</h1>
+          <p>近一季 (T) 對比前兩季 (T-1, T-2) 與去年同期 (T-4) ＋ 加密參數微調與單一公司特調</p>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <div class="input-group">
+          <input type="text" id="stockInput" placeholder="台股代碼 如 2330" value="2330" maxlength="10" />
+          <button class="btn btn-primary btn-sm" id="fetchBtn">🔍 查詢財報</button>
+        </div>
+        <button class="btn btn-lock" id="ownerLockBtn">🔒 參數與特調（已上鎖）</button>
+        <button class="btn" id="saveWatchBtn" title="加入自選追蹤">⭐ 收藏</button>
+        <button class="btn" id="importModalBtn">📂 匯入</button>
+        <button class="btn" id="tokenModalBtn">⚙️ API</button>
+      </div>
+    </header>
+
+    <!-- Quick Strip: Demo + Watchlist -->
+    <div class="quick-strip">
+      <div class="chip-group" id="demoChips">
+        <span class="chip-label">內建範例：</span>
+        <span class="chip active" data-demo="2330_demo">📊 2330 台積電（115Q3 實績範例）</span>
+        <span class="chip" data-demo="turnaround_demo">📈 範例：谷底翻揚股</span>
+        <span class="chip" data-demo="warning_demo">⚠️ 範例：轉差警訊股</span>
+      </div>
+      <div class="chip-group" id="watchlistChips">
+        <span class="chip-label">自選追蹤：</span>
+      </div>
+    </div>
+
+    <!-- Status Banner -->
+    <div class="status-bar" id="statusBar">
+      <span id="statusText"></span>
+      <button class="btn btn-sm" onclick="hideStatus()">關閉</button>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero-grid">
+      <div class="card gauge-box">
+        <div class="card-title" style="width:100%; margin-bottom:0;">
+          <span>最終綜合評分</span>
+          <span class="card-subtitle" id="latestQuarterLabel">--</span>
+        </div>
+        <div id="gaugeChart"></div>
+        <div id="ratingBadge" class="rating-badge badge-strong">--</div>
+        <div class="score-breakdown-pill" id="scoreBreakdownPill">
+          財報基礎分 <strong>--</strong> ＋ 主觀特調 <strong>0</strong>
+        </div>
+        <div id="inflectionTag" class="inflection-tag">轉折判定：--</div>
+      </div>
+
+      <div class="card">
+        <div class="stock-header">
+          <div>
+            <span class="stock-name" id="stockTitle">--</span>
+            <span class="stock-meta" id="stockSubMeta" style="margin-left:8px;">--</span>
+          </div>
+          <div class="stock-meta" id="dataSourceLabel">資料來源：--</div>
+        </div>
+
+        <div class="dim-grid" id="dimGrid"></div>
+
+        <!-- Per-company special adjustment banner -->
+        <div class="adj-banner" id="adjBanner">
+          <div class="adj-items" id="adjBannerText">
+            <span>🎯 <strong>單一公司特調（未設定）</strong>：未來 3-6 月展望 0 分 ｜ 股價估值 0 分</span>
+          </div>
+          <button class="btn btn-sm btn-lock" onclick="openOwnerModal()">✏️ 設定特調</button>
+        </div>
+
+        <div class="diagnosis-box" id="diagnosisText">
+          請輸入股票代碼或點選上方範例以載入財務分析。
+        </div>
+
+        <div class="flags-wrap" id="flagsWrap"></div>
+      </div>
+    </section>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- Charts Row 1 -->
+    <section class="charts-grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>營收與稅後淨利趨勢（含營收 YoY）</span>
+          <span class="card-subtitle">單位：新台幣億元</span>
+        </div>
+        <div id="revNetChart" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>獲利三率轉折追蹤（毛利率 / 營益率 / 淨利率）</span>
+          <span class="card-subtitle">單位：%</span>
+        </div>
+        <div id="marginChart" class="chart-box"></div>
+      </div>
+    </section>
+
+    <!-- Charts Row 2 -->
+    <section class="charts-grid-3">
+      <div class="card">
+        <div class="card-title">
+          <span>體質雷達圖（本季 T vs 去年同期 T-4）</span>
+          <span class="card-subtitle">得分比例 %</span>
+        </div>
+        <div id="radarChart" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>盈餘品質與現金流（淨利 vs 營業/自由現金流）</span>
+          <span class="card-subtitle">單位：新台幣億元</span>
+        </div>
+        <div id="cashflowChart" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>財務結構與營運資金（負債比 / 流動比 / 存貨）</span>
+          <span class="card-subtitle">比率 % / 億元</span>
+        </div>
+        <div id="structureChart" class="chart-box"></div>
+      </div>
+    </section>
+
+    <!-- Detailed Comparison Table -->
+    <section class="card">
+      <div class="card-title">
+        <span>關鍵財務數據跨期比對表（最新一季 T vs T-1 / T-2 / T-4）</span>
+        <button class="btn btn-sm" id="exportCsvBtn">⬇️ 匯出 CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table id="compareTable">
+          <thead>
+            <tr>
+              <th>財務指標</th>
+              <th id="thT">最新季 (T)</th>
+              <th id="thT1">上一季 (T-1)</th>
+              <th id="thT2">前兩季 (T-2)</th>
+              <th id="thT4">去年同期 (T-4)</th>
+              <th>QoQ (T vs T-1)</th>
+              <th>2Q 變化 (T vs T-2)</th>
+              <th>YoY (T vs T-4)</th>
+            </tr>
+          </thead>
+          <tbody id="compareTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      本系統僅以客觀歷史財務數據與擁有者自訂參數進行量化評分，不構成個別投資買賣建議。參數皆採 AES-256-GCM 加密儲存於本機。
+    </p>
+  </div>
+
+  <!-- Owner Unlock / Setup Password Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal" style="max-width:440px;">
+      <h2 id="authModalTitle">🔒 擁有者加密驗證</h2>
+      <p id="authModalDesc">請輸入擁有者密碼以解密並微調評分參數與單一公司特調。</p>
+      <input type="password" id="ownerPassInput" placeholder="輸入擁有者密碼" style="margin-bottom:10px;" />
+      <input type="password" id="ownerPassConfirm" placeholder="再次確認密碼" style="display:none; margin-bottom:10px;" />
+      <div id="authErrorMsg" style="color:var(--red); font-size:12px; margin-bottom:8px; display:none;"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('authModal')">取消</button>
+        <button class="btn btn-primary" id="authSubmitBtn" onclick="submitOwnerAuth()">解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Tuning & Per-Company Special Adjustment Modal -->
+  <div class="modal-backdrop" id="tuningModal">
+    <div class="modal">
+      <h2>🔓 擁有者專屬：客製評分參數與單一公司特調</h2>
+      <p>所有修改儲存後將自動以 <strong>AES-256-GCM</strong> 加密寫入本機，確保僅有您本人可解鎖修改。</p>
+
+      <!-- Section 1: Per-company Special Adjustment -->
+      <div class="form-section">
+        <h3>
+          <span>🎯 單一公司專屬加減分（目前標的：<span id="tuningStockLabel">--</span>）</span>
+          <button class="btn btn-sm" onclick="resetCurrentCompanyAdj()">歸零此股特調</button>
+        </h3>
+
+        <div class="slider-row">
+          <span>未來 3-6 月營運展望</span>
+          <input type="range" id="adjOutlookRange" min="-15" max="15" step="1" value="0" oninput="syncAdjDisplay()" />
+          <strong id="adjOutlookVal" style="text-align:right;">0 分</strong>
+        </div>
+        <div class="preset-row">
+          <button class="btn btn-sm" onclick="setOutlook(10)">強勁看好 +10</button>
+          <button class="btn btn-sm" onclick="setOutlook(5)">溫和正向 +5</button>
+          <button class="btn btn-sm" onclick="setOutlook(0)">中性 0</button>
+          <button class="btn btn-sm" onclick="setOutlook(-5)">轉弱疑慮 -5</button>
+          <button class="btn btn-sm" onclick="setOutlook(-10)">明顯看壞 -10</button>
+        </div>
+
+        <div class="slider-row">
+          <span>目前股價估值位階</span>
+          <input type="range" id="adjValRange" min="-15" max="15" step="1" value="0" oninput="syncAdjDisplay()" />
+          <strong id="adjValVal" style="text-align:right;">0 分</strong>
+        </div>
+        <div class="preset-row">
+          <button class="btn btn-sm" onclick="setValuation(10)">嚴重低估 +10</button>
+          <button class="btn btn-sm" onclick="setValuation(5)">略微低估 +5</button>
+          <button class="btn btn-sm" onclick="setValuation(0)">合理 0</button>
+          <button class="btn btn-sm" onclick="setValuation(-5)">略微高估 -5</button>
+          <button class="btn btn-sm" onclick="setValuation(-10)">嚴重高估 -10</button>
+        </div>
+
+        <input type="text" id="adjNoteInput" placeholder="特調備註（例如：AI 訂單能見度高、本益比低於 5 年均值）" />
+      </div>
+
+      <!-- Section 2: Global Dimension Weights -->
+      <div class="form-section">
+        <h3>
+          <span>⚖️ 四大維度權重微調（總和須為 100%）</span>
+          <span id="weightSumLabel" style="font-size:12px; color:var(--green);">總和：100%</span>
+        </h3>
+        <div class="slider-row">
+          <span>成長動能（營收/EPS）</span>
+          <input type="range" id="wGrowth" min="10" max="50" step="5" value="30" oninput="syncWeightDisplay()" />
+          <strong id="wGrowthVal" style="text-align:right;">30%</strong>
+        </div>
+        <div class="slider-row">
+          <span>獲利品質（三率/ROE）</span>
+          <input type="range" id="wProfit" min="10" max="50" step="5" value="30" oninput="syncWeightDisplay()" />
+          <strong id="wProfitVal" style="text-align:right;">30%</strong>
+        </div>
+        <div class="slider-row">
+          <span>現金流品質</span>
+          <input type="range" id="wCash" min="5" max="40" step="5" value="20" oninput="syncWeightDisplay()" />
+          <strong id="wCashVal" style="text-align:right;">20%</strong>
+        </div>
+        <div class="slider-row">
+          <span>財務體質與營運資金</span>
+          <input type="range" id="wHealth" min="5" max="40" step="5" value="20" oninput="syncWeightDisplay()" />
+          <strong id="wHealthVal" style="text-align:right;">20%</strong>
+        </div>
+      </div>
+
+      <!-- Section 3: Rating Thresholds -->
+      <div class="form-section">
+        <h3>🚦 投資建議評級門檻設定</h3>
+        <div class="threshold-grid">
+          <div>
+            <label>建議加碼（≥ 分）</label>
+            <input type="number" id="thAdd" value="85" min="60" max="99" />
+          </div>
+          <div>
+            <label>建議持有（≥ 分）</label>
+            <input type="number" id="thHold" value="70" min="40" max="90" />
+          </div>
+          <div>
+            <label>建議減碼（≥ 分）</label>
+            <input type="number" id="thReduce" value="55" min="20" max="80" />
+          </div>
+        </div>
+        <p style="margin-top:8px; margin-bottom:0; font-size:12px;">※ 低於「建議減碼」門檻（預設 54 分以下）即判定為「建議全數賣出」。</p>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="exportEncryptedConfig()">📤 匯出加密備份</button>
+        <button class="btn" onclick="lockOwnerSession()">🔒 立即上鎖</button>
+        <button class="btn" onclick="closeModal('tuningModal')">關閉</button>
+        <button class="btn btn-primary" onclick="saveEncryptedSettings()">💾 加密儲存並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Token Modal -->
+  <div class="modal-backdrop" id="tokenModal">
+    <div class="modal" style="max-width:480px;">
+      <h2>⚙️ FinMind API Token 設定</h2>
+      <p>
+        未設定 Token 時每小時可免費查詢 300 次；至 <a href="https://finmindtrade.com/" target="_blank" style="color:var(--accent);">FinMind 官網</a> 免費註冊取得 Token 後可提升至每小時 600 次。Token 僅儲存在本機 <code>localStorage</code>。
+      </p>
+      <input type="password" id="tokenInput" placeholder="貼上您的 FinMind API Token（選填）" style="margin-bottom:12px;" />
+      <div class="modal-actions">
+        <button class="btn" onclick="clearToken()">清除</button>
+        <button class="btn" onclick="closeModal('tokenModal')">取消</button>
+        <button class="btn btn-primary" onclick="saveToken()">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal" style="max-width:520px;">
+      <h2>📂 手動匯入財務數據（JSON / CSV）</h2>
+      <p>
+        支援上傳自訂 JSON/CSV 財報檔，或貼上先前匯出的<strong>加密參數備份檔 (.json)</strong> 還原跨裝置設定。
+      </p>
+      <input type="file" id="fileUploadInput" accept=".json,.csv" style="margin-bottom:12px; color:var(--muted);" />
+      <div style="margin-bottom:10px;">
+        <button class="btn btn-sm" onclick="downloadTemplateCsv()">⬇️ 下載標準財報 CSV 範本</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('importModal')">關閉</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+// 1. DEFAULT CONFIG & ENCRYPTED OWNER STATE
+// ============================================================
+const DEFAULT_CONFIG = {
+  weights: { growth: 30, profit: 30, cash: 20, health: 20 },
+  thresholds: { add: 85, hold: 70, reduce: 55 },
+  companyAdjustments: {} // { "2330": { outlook: 5, valuation: 0, note: "..." } }
+};
+
+let activeConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+let ownerPasswordSession = null; // Kept in memory only while unlocked
+let currentDataset = null;
+let charts = {};
+
+// ============================================================
+// 2. WEB CRYPTO API (SHA-256 + PBKDF2 + AES-256-GCM)
+// ============================================================
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function bufToB64(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)));
+}
+function b64ToBuf(b64) {
+  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+}
+
+async function sha256Hex(str) {
+  const hash = await crypto.subtle.digest("SHA-256", enc.encode(str));
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function deriveAesKey(password, saltBuf) {
+  const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: saltBuf, iterations: 120000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptObject(obj, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveAesKey(password, salt);
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(obj)));
+  return JSON.stringify({
+    v: 2,
+    salt: bufToB64(salt),
+    iv: bufToB64(iv),
+    data: bufToB64(cipher)
+  });
+}
+
+async function decryptObject(payloadStr, password) {
+  const p = JSON.parse(payloadStr);
+  const key = await deriveAesKey(password, b64ToBuf(p.salt));
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBuf(p.iv) }, key, b64ToBuf(p.data));
+  return JSON.parse(dec.decode(plain));
+}
+
+function hasOwnerPassword() {
+  return !!localStorage.getItem("fa_owner_hash");
+}
+
+function updateLockButtonUI() {
+  const btn = document.getElementById("ownerLockBtn");
+  if (ownerPasswordSession) {
+    btn.classList.add("unlocked");
+    btn.textContent = "🔓 參數與特調（已解鎖）";
+  } else {
+    btn.classList.remove("unlocked");
+    btn.textContent = hasOwnerPassword() ? "🔒 參數與特調（已上鎖）" : "🔐 建立擁有者密碼鎖";
+  }
+}
+
+function openOwnerModal() {
+  if (ownerPasswordSession) {
+    populateTuningModal();
+    openModal("tuningModal");
+    return;
+  }
+  const errEl = document.getElementById("authErrorMsg");
+  errEl.style.display = "none";
+  document.getElementById("ownerPassInput").value = "";
+  document.getElementById("ownerPassConfirm").value = "";
+
+  if (!hasOwnerPassword()) {
+    document.getElementById("authModalTitle").textContent = "🔐 初次設定擁有者加密密碼";
+    document.getElementById("authModalDesc").textContent = "設定後，您的權重微調與單一公司特調將以 AES-256-GCM 加密上鎖，僅本人可解鎖修改。";
+    document.getElementById("ownerPassConfirm").style.display = "block";
+    document.getElementById("authSubmitBtn").textContent = "建立密碼並進入";
+  } else {
+    document.getElementById("authModalTitle").textContent = "🔒 擁有者加密驗證";
+    document.getElementById("authModalDesc").textContent = "請輸入擁有者密碼以解密並微調評分參數與單一公司特調。";
+    document.getElementById("ownerPassConfirm").style.display = "none";
+    document.getElementById("authSubmitBtn").textContent = "解鎖";
+  }
+  openModal("authModal");
+  setTimeout(() => document.getElementById("ownerPassInput").focus(), 50);
+}
+
+async function submitOwnerAuth() {
+  const pass = document.getElementById("ownerPassInput").value;
+  const confirm = document.getElementById("ownerPassConfirm").value;
+  const errEl = document.getElementById("authErrorMsg");
+  errEl.style.display = "none";
+
+  if (!pass || pass.length < 4) {
+    errEl.textContent = "密碼長度至少需要 4 個字元。";
+    errEl.style.display = "block";
+    return;
+  }
+
+  if (!hasOwnerPassword()) {
+    if (pass !== confirm) {
+      errEl.textContent = "兩次輸入的密碼不一致。";
+      errEl.style.display = "block";
+      return;
+    }
+    const hash = await sha256Hex("FA_OWNER_SALT::" + pass);
+    localStorage.setItem("fa_owner_hash", hash);
+    ownerPasswordSession = pass;
+    const encStr = await encryptObject(activeConfig, pass);
+    localStorage.setItem("fa_encrypted_config", encStr);
+    closeModal("authModal");
+    updateLockButtonUI();
+    populateTuningModal();
+    openModal("tuningModal");
+    showStatus("擁有者加密鎖已建立，參數將自動以 AES-256-GCM 加密保護。", "success");
+  } else {
+    const hash = await sha256Hex("FA_OWNER_SALT::" + pass);
+    if (hash !== localStorage.getItem("fa_owner_hash")) {
+      errEl.textContent = "密碼錯誤，無法解鎖擁有者參數。";
+      errEl.style.display = "block";
+      return;
+    }
+    try {
+      const encStr = localStorage.getItem("fa_encrypted_config");
+      if (encStr) {
+        activeConfig = await decryptObject(encStr, pass);
+      }
+      ownerPasswordSession = pass;
+      closeModal("authModal");
+      updateLockButtonUI();
+      populateTuningModal();
+      openModal("tuningModal");
+      if (currentDataset) renderDashboard(currentDataset);
+      showStatus("已成功解鎖並載入您的加密客製參數。", "success");
+    } catch (e) {
+      errEl.textContent = "解密失敗，加密設定檔可能已損毀。";
+      errEl.style.display = "block";
+    }
+  }
+}
+
+function lockOwnerSession() {
+  ownerPasswordSession = null;
+  closeModal("tuningModal");
+  updateLockButtonUI();
+  showStatus("擁有者參數介面已重新上鎖。", "info");
+}
+
+function populateTuningModal() {
+  const sid = currentDataset ? currentDataset.stockId : "2330";
+  const sname = currentDataset ? currentDataset.stockName : "";
+  document.getElementById("tuningStockLabel").textContent = `${sid} ${sname}`;
+
+  const adj = activeConfig.companyAdjustments[sid] || { outlook: 0, valuation: 0, note: "" };
+  document.getElementById("adjOutlookRange").value = adj.outlook || 0;
+  document.getElementById("adjValRange").value = adj.valuation || 0;
+  document.getElementById("adjNoteInput").value = adj.note || "";
+  syncAdjDisplay();
+
+  document.getElementById("wGrowth").value = activeConfig.weights.growth;
+  document.getElementById("wProfit").value = activeConfig.weights.profit;
+  document.getElementById("wCash").value = activeConfig.weights.cash;
+  document.getElementById("wHealth").value = activeConfig.weights.health;
+  syncWeightDisplay();
+
+  document.getElementById("thAdd").value = activeConfig.thresholds.add;
+  document.getElementById("thHold").value = activeConfig.thresholds.hold;
+  document.getElementById("thReduce").value = activeConfig.thresholds.reduce;
+}
+
+function setOutlook(v) { document.getElementById("adjOutlookRange").value = v; syncAdjDisplay(); }
+function setValuation(v) { document.getElementById("adjValRange").value = v; syncAdjDisplay(); }
+function resetCurrentCompanyAdj() {
+  document.getElementById("adjOutlookRange").value = 0;
+  document.getElementById("adjValRange").value = 0;
+  document.getElementById("adjNoteInput").value = "";
+  syncAdjDisplay();
+}
+
+function syncAdjDisplay() {
+  const o = Number(document.getElementById("adjOutlookRange").value);
+  const v = Number(document.getElementById("adjValRange").value);
+  document.getElementById("adjOutlookVal").textContent = (o > 0 ? `+${o}` : o) + " 分";
+  document.getElementById("adjValVal").textContent = (v > 0 ? `+${v}` : v) + " 分";
+}
+
+function syncWeightDisplay() {
+  const g = Number(document.getElementById("wGrowth").value);
+  const p = Number(document.getElementById("wProfit").value);
+  const c = Number(document.getElementById("wCash").value);
+  const h = Number(document.getElementById("wHealth").value);
+  const sum = g + p + c + h;
+  document.getElementById("wGrowthVal").textContent = g + "%";
+  document.getElementById("wProfitVal").textContent = p + "%";
+  document.getElementById("wCashVal").textContent = c + "%";
+  document.getElementById("wHealthVal").textContent = h + "%";
+  const lbl = document.getElementById("weightSumLabel");
+  lbl.textContent = `總和：${sum}%`;
+  lbl.style.color = sum === 100 ? "var(--green)" : "var(--red)";
+}
+
+async function saveEncryptedSettings() {
+  const g = Number(document.getElementById("wGrowth").value);
+  const p = Number(document.getElementById("wProfit").value);
+  const c = Number(document.getElementById("wCash").value);
+  const h = Number(document.getElementById("wHealth").value);
+  if (g + p + c + h !== 100) {
+    alert("四大維度權重總和必須剛好等於 100%，請調整後再儲存。");
+    return;
+  }
+  const thAdd = Number(document.getElementById("thAdd").value);
+  const thHold = Number(document.getElementById("thHold").value);
+  const thReduce = Number(document.getElementById("thReduce").value);
+  if (!(thAdd > thHold && thHold > thReduce)) {
+    alert("評級門檻必須符合：建議加碼 > 建議持有 > 建議減碼。");
+    return;
+  }
+
+  activeConfig.weights = { growth: g, profit: p, cash: c, health: h };
+  activeConfig.thresholds = { add: thAdd, hold: thHold, reduce: thReduce };
+
+  if (currentDataset) {
+    const sid = currentDataset.stockId;
+    const o = Number(document.getElementById("adjOutlookRange").value);
+    const v = Number(document.getElementById("adjValRange").value);
+    const note = document.getElementById("adjNoteInput").value.trim();
+    if (o === 0 && v === 0 && !note) {
+      delete activeConfig.companyAdjustments[sid];
+    } else {
+      activeConfig.companyAdjustments[sid] = { outlook: o, valuation: v, note };
+    }
+  }
+
+  if (ownerPasswordSession) {
+    const encStr = await encryptObject(activeConfig, ownerPasswordSession);
+    localStorage.setItem("fa_encrypted_config", encStr);
+  }
+  closeModal("tuningModal");
+  if (currentDataset) renderDashboard(currentDataset);
+  showStatus("客製權重、評級門檻與單一公司特調已加密儲存並即時套用！", "success");
+}
+
+function exportEncryptedConfig() {
+  const encStr = localStorage.getItem("fa_encrypted_config");
+  const hash = localStorage.getItem("fa_owner_hash");
+  if (!encStr) return alert("尚無已加密的設定檔可匯出。");
+  const payload = JSON.stringify({ type: "FA_ENCRYPTED_BACKUP", ownerHash: hash, encryptedConfig: encStr }, null, 2);
+  const blob = new Blob([payload], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "fa_encrypted_settings_backup.json";
+  a.click();
+}
+
+// ============================================================
+// 3. BUILT-IN DEMO DATASETS (Units: NT$ Thousands, EPS in NT$)
+// ============================================================
+const DEMO_DATA = {
+  "2330_demo": {
+    stockId: "2330",
+    stockName: "台積電",
+    industry: "半導體業",
+    source: "內建實績範例（含 115Q3 / 114Q3 核閱財報數據）",
+    quarters: [
+      { quarter: "2024Q4", revenue: 868461000, grossProfit: 512392000, operatingIncome: 425546000, netIncome: 374680000, eps: 14.45, totalAssets: 6691765000, totalLiabilities: 2368189000, equity: 4323576000, currentAssets: 3085000000, currentLiabilities: 1210000000, inventory: 287800000, receivables: 272000000, ocf: 512000000, capex: 295000000 },
+      { quarter: "2025Q1", revenue: 839254000, grossProfit: 493481000, operatingIncome: 407038000, netIncome: 361564000, eps: 13.94, totalAssets: 6910000000, totalLiabilities: 2350000000, equity: 4560000000, currentAssets: 3210000000, currentLiabilities: 1230000000, inventory: 281000000, receivables: 282000000, ocf: 498000000, capex: 285000000 },
+      { quarter: "2025Q2", revenue: 933791533, grossProfit: 547283314, operatingIncome: 463466446, netIncome: 398273230, eps: 15.36, totalAssets: 7120000000, totalLiabilities: 2325000000, equity: 4795000000, currentAssets: 3320000000, currentLiabilities: 1255000000, inventory: 285000000, receivables: 294000000, ocf: 521000000, capex: 308000000 },
+      { quarter: "2025Q3", revenue: 989918318, grossProfit: 588542829, operatingIncome: 500684818, netIncome: 452301407, eps: 17.44, totalAssets: 7354107076, totalLiabilities: 2318529274, equity: 5035577802, currentAssets: 3436015312, currentLiabilities: 1275906624, inventory: 288689063, receivables: 305477496, ocf: 530466838, capex: 322504525 },
+      { quarter: "2025Q4", revenue: 1085400000, grossProfit: 662094000, operatingIncome: 575262000, netIncome: 518200000, eps: 19.98, totalAssets: 7933023878, totalLiabilities: 2472228595, equity: 5460795283, currentAssets: 3817130817, currentLiabilities: 1458019289, inventory: 288109485, receivables: 279051553, ocf: 625000000, capex: 365000000 },
+      { quarter: "2026Q1", revenue: 1142310000, grossProfit: 753924600, operatingIncome: 662539800, netIncome: 589420000, eps: 22.73, totalAssets: 8620000000, totalLiabilities: 2630000000, equity: 5990000000, currentAssets: 4230000000, currentLiabilities: 1620000000, inventory: 338000000, receivables: 356000000, ocf: 745000000, capex: 398000000 },
+      { quarter: "2026Q2", revenue: 1262173690, grossProfit: 857681516, operatingIncome: 763028993, netIncome: 689621690, eps: 26.59, totalAssets: 9310000000, totalLiabilities: 2810000000, equity: 6500000000, currentAssets: 4650000000, currentLiabilities: 1790000000, inventory: 382000000, receivables: 418000000, ocf: 798000000, capex: 426000000 },
+      { quarter: "2026Q3", revenue: 1494243284, grossProfit: 992378650, operatingIncome: 876445164, netIncome: 763064422, eps: 29.43, totalAssets: 10052887514, totalLiabilities: 3009660084, equity: 7043227430, currentAssets: 5084925495, currentLiabilities: 1967745043, inventory: 427753380, receivables: 475311759, ocf: 859116725, capex: 465970777 }
+    ]
+  },
+  "turnaround_demo": {
+    stockId: "DEMO1",
+    stockName: "範例：谷底翻揚電子",
+    industry: "電子零組件業",
+    source: "系統內建情境範例（谷底翻揚型）",
+    quarters: [
+      { quarter: "2025Q1", revenue: 42000000, grossProfit: 6720000, operatingIncome: 2520000, netIncome: 2100000, eps: 1.05, totalAssets: 185000000, totalLiabilities: 88000000, equity: 97000000, currentAssets: 92000000, currentLiabilities: 54000000, inventory: 28000000, receivables: 24000000, ocf: 2600000, capex: 1500000 },
+      { quarter: "2025Q2", revenue: 39500000, grossProfit: 5925000, operatingIncome: 1975000, netIncome: 1650000, eps: 0.83, totalAssets: 182000000, totalLiabilities: 86000000, equity: 96000000, currentAssets: 89000000, currentLiabilities: 52000000, inventory: 29500000, receivables: 23000000, ocf: 1900000, capex: 1400000 },
+      { quarter: "2025Q3", revenue: 38200000, grossProfit: 5539000, operatingIncome: 1719000, netIncome: 1450000, eps: 0.73, totalAssets: 180000000, totalLiabilities: 84000000, equity: 96000000, currentAssets: 87000000, currentLiabilities: 51000000, inventory: 27000000, receivables: 22000000, ocf: 2100000, capex: 1300000 },
+      { quarter: "2025Q4", revenue: 36800000, grossProfit: 5152000, operatingIncome: 1472000, netIncome: 1200000, eps: 0.60, totalAssets: 178000000, totalLiabilities: 81000000, equity: 97000000, currentAssets: 85000000, currentLiabilities: 49000000, inventory: 25000000, receivables: 21000000, ocf: 2400000, capex: 1200000 },
+      { quarter: "2026Q1", revenue: 37100000, grossProfit: 5565000, operatingIncome: 1855000, netIncome: 1520000, eps: 0.76, totalAssets: 179000000, totalLiabilities: 80000000, equity: 99000000, currentAssets: 88000000, currentLiabilities: 48000000, inventory: 23500000, receivables: 21500000, ocf: 2800000, capex: 1200000 },
+      { quarter: "2026Q2", revenue: 36900000, grossProfit: 5904000, operatingIncome: 2214000, netIncome: 1850000, eps: 0.93, totalAssets: 181000000, totalLiabilities: 79000000, equity: 102000000, currentAssets: 91000000, currentLiabilities: 47000000, inventory: 22800000, receivables: 21800000, ocf: 3100000, capex: 1300000 },
+      { quarter: "2026Q3", revenue: 43500000, grossProfit: 8047500, operatingIncome: 3915000, netIncome: 3250000, eps: 1.63, totalAssets: 186000000, totalLiabilities: 78000000, equity: 108000000, currentAssets: 98000000, currentLiabilities: 46000000, inventory: 23000000, receivables: 23200000, ocf: 4200000, capex: 1400000 }
+    ]
+  },
+  "warning_demo": {
+    stockId: "DEMO2",
+    stockName: "範例：轉差警訊傳產",
+    industry: "景氣循環業",
+    source: "系統內建情境範例（動能轉弱警訊型）",
+    quarters: [
+      { quarter: "2025Q1", revenue: 65000000, grossProfit: 13000000, operatingIncome: 7800000, netIncome: 6200000, eps: 1.55, totalAssets: 310000000, totalLiabilities: 155000000, equity: 155000000, currentAssets: 125000000, currentLiabilities: 88000000, inventory: 41000000, receivables: 32000000, ocf: 6800000, capex: 3200000 },
+      { quarter: "2025Q2", revenue: 62000000, grossProfit: 11780000, operatingIncome: 6820000, netIncome: 5400000, eps: 1.35, totalAssets: 312000000, totalLiabilities: 160000000, equity: 152000000, currentAssets: 122000000, currentLiabilities: 92000000, inventory: 43000000, receivables: 33000000, ocf: 5100000, capex: 3400000 },
+      { quarter: "2025Q3", revenue: 59000000, grossProfit: 10620000, operatingIncome: 5900000, netIncome: 4600000, eps: 1.15, totalAssets: 315000000, totalLiabilities: 164000000, equity: 151000000, currentAssets: 118000000, currentLiabilities: 95000000, inventory: 44500000, receivables: 34500000, ocf: 4200000, capex: 3500000 },
+      { quarter: "2025Q4", revenue: 56000000, grossProfit: 9520000, operatingIncome: 4760000, netIncome: 3800000, eps: 0.95, totalAssets: 318000000, totalLiabilities: 170000000, equity: 148000000, currentAssets: 115000000, currentLiabilities: 99000000, inventory: 47000000, receivables: 36000000, ocf: 2500000, capex: 3600000 },
+      { quarter: "2026Q1", revenue: 54000000, grossProfit: 8370000, operatingIncome: 3780000, netIncome: 3100000, eps: 0.78, totalAssets: 322000000, totalLiabilities: 178000000, equity: 144000000, currentAssets: 112000000, currentLiabilities: 106000000, inventory: 50500000, receivables: 38500000, ocf: 1400000, capex: 3500000 },
+      { quarter: "2026Q2", revenue: 51000000, grossProfit: 7140000, operatingIncome: 2550000, netIncome: 2400000, eps: 0.60, totalAssets: 325000000, totalLiabilities: 186000000, equity: 139000000, currentAssets: 108000000, currentLiabilities: 110000000, inventory: 53000000, receivables: 40500000, ocf: 600000, capex: 3300000 },
+      { quarter: "2026Q3", revenue: 46500000, grossProfit: 5580000, operatingIncome: 1162500, netIncome: 1650000, eps: 0.41, totalAssets: 328000000, totalLiabilities: 196000000, equity: 132000000, currentAssets: 103000000, currentLiabilities: 115000000, inventory: 56500000, receivables: 43200000, ocf: -850000, capex: 3100000 }
+    ]
+  }
+};
+
+function initCharts() {
+  const ids = ["gaugeChart", "revNetChart", "marginChart", "radarChart", "cashflowChart", "structureChart"];
+  ids.forEach(id => {
+    if (charts[id]) charts[id].dispose();
+    charts[id] = echarts.init(document.getElementById(id));
+  });
+  window.addEventListener("resize", () => Object.values(charts).forEach(c => c && c.resize()));
+}
+
+// ============================================================
+// 4. FINANCIAL METRICS & QUANTITATIVE SCORING ENGINE
+// ============================================================
+function enrichQuarter(q) {
+  const rev = q.revenue || 0;
+  const gp = q.grossProfit ?? null;
+  const op = q.operatingIncome ?? null;
+  const ni = q.netIncome ?? 0;
+  const eq = q.equity || 0;
+  const ta = q.totalAssets || 0;
+  const tl = q.totalLiabilities || 0;
+  const ca = q.currentAssets || 0;
+  const cl = q.currentLiabilities || 0;
+  const ocf = q.ocf ?? null;
+  const capex = q.capex != null ? Math.abs(q.capex) : null;
+  const fcf = (ocf !== null && capex !== null) ? (ocf - capex) : null;
+
+  return {
+    ...q,
+    grossMargin: (rev > 0 && gp !== null) ? (gp / rev) * 100 : null,
+    opMargin: (rev > 0 && op !== null) ? (op / rev) * 100 : null,
+    netMargin: rev > 0 ? (ni / rev) * 100 : null,
+    roeAnn: eq > 0 ? ((ni * 4) / eq) * 100 : null,
+    debtRatio: ta > 0 ? (tl / ta) * 100 : null,
+    currentRatio: cl > 0 ? (ca / cl) * 100 : null,
+    ocfToNi: (ocf !== null && ni > 0) ? (ocf / ni) * 100 : (ocf !== null && ni <= 0 ? (ocf > 0 ? 100 : 0) : null),
+    fcf
+  };
+}
+
+function pctChange(curr, prev) {
+  if (curr === null || prev === null || prev === 0 || isNaN(curr) || isNaN(prev)) return null;
+  return ((curr - prev) / Math.abs(prev)) * 100;
+}
+function diffVal(curr, prev) {
+  if (curr === null || prev === null || isNaN(curr) || isNaN(prev)) return null;
+  return curr - prev;
+}
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function scoreDataset(dataset) {
+  const qs = dataset.quarters.map(enrichQuarter).sort((a, b) => a.quarter.localeCompare(b.quarter));
+  const n = qs.length;
+  const T = qs[n - 1];
+  const T1 = n >= 2 ? qs[n - 2] : null;
+  const T2 = n >= 3 ? qs[n - 3] : null;
+  const T4 = n >= 5 ? qs[n - 5] : null;
+  const W = activeConfig.weights;
+
+  function computeScoresAt(idx) {
+    const c = qs[idx];
+    const p1 = idx >= 1 ? qs[idx - 1] : null;
+    const p2 = idx >= 2 ? qs[idx - 2] : null;
+    const p4 = idx >= 4 ? qs[idx - 4] : null;
+
+    // 1. Growth (raw 0~30, scaled to W.growth)
+    let revYoY = pctChange(c.revenue, p4 ? p4.revenue : null);
+    let revQoQ = pctChange(c.revenue, p1 ? p1.revenue : null);
+    let rev2Q = pctChange(c.revenue, p2 ? p2.revenue : null);
+    let epsYoY = pctChange(c.eps, p4 ? p4.eps : null);
+    let epsQoQ = pctChange(c.eps, p1 ? p1.eps : null);
+    let eps2Q = pctChange(c.eps, p2 ? p2.eps : null);
+
+    let sRevYoY = revYoY === null ? 4.5 : (revYoY >= 20 ? 9 : revYoY >= 10 ? 7.5 : revYoY >= 0 ? 5.5 : revYoY >= -10 ? 3 : 1);
+    let sRevMom = 3;
+    if (revQoQ !== null && rev2Q !== null) {
+      if (revQoQ > 2 && rev2Q > 4) sRevMom = 6;
+      else if (revQoQ > 0) sRevMom = 4.5;
+      else if (revQoQ >= -3) sRevMom = 3;
+      else if (revQoQ < -3 && rev2Q < -3) sRevMom = 0.5;
+      else sRevMom = 1.5;
+    }
+
+    let sEpsYoY = epsYoY === null ? 4.5 : (c.eps <= 0 ? 0.5 : epsYoY >= 25 ? 9 : epsYoY >= 10 ? 7.5 : epsYoY >= 0 ? 5.5 : epsYoY >= -15 ? 3 : 1);
+    let sEpsMom = 3;
+    if (epsQoQ !== null && eps2Q !== null) {
+      if (c.eps <= 0) sEpsMom = 0.5;
+      else if (epsQoQ > 3 && eps2Q > 5) sEpsMom = 6;
+      else if (epsQoQ > 0) sEpsMom = 4.5;
+      else if (epsQoQ >= -5) sEpsMom = 3;
+      else if (epsQoQ < -5 && eps2Q < -5) sEpsMom = 0.5;
+      else sEpsMom = 1.5;
+    }
+    const growthPct = clamp((sRevYoY + sRevMom + sEpsYoY + sEpsMom) / 30, 0, 1);
+
+    // 2. Profitability (raw 0~30, scaled to W.profit)
+    let gmYoY = diffVal(c.grossMargin, p4 ? p4.grossMargin : null);
+    let gmQoQ = diffVal(c.grossMargin, p1 ? p1.grossMargin : null);
+    let opYoY = diffVal(c.opMargin, p4 ? p4.opMargin : null);
+    let opQoQ = diffVal(c.opMargin, p1 ? p1.opMargin : null);
+    let roeYoY = diffVal(c.roeAnn, p4 ? p4.roeAnn : null);
+
+    let sGM = 6;
+    if (c.grossMargin !== null) {
+      let base = gmYoY === null ? 3.5 : (gmYoY >= 2 ? 7 : gmYoY >= 0.5 ? 5.5 : gmYoY >= -0.5 ? 4 : gmYoY >= -2 ? 2 : 0.5);
+      let mom = gmQoQ === null ? 2.5 : (gmQoQ >= 1 ? 5 : gmQoQ >= 0 ? 3.8 : gmQoQ >= -1 ? 2.2 : 0.5);
+      sGM = base + mom;
+    }
+    let sOP = 6;
+    if (c.opMargin !== null) {
+      let base = opYoY === null ? 3.5 : (opYoY >= 2 ? 7 : opYoY >= 0.5 ? 5.5 : opYoY >= -0.5 ? 4 : opYoY >= -2 ? 2 : 0.5);
+      let mom = opQoQ === null ? 2.5 : (opQoQ >= 1 ? 5 : opQoQ >= 0 ? 3.8 : opQoQ >= -1 ? 2.2 : 0.5);
+      if (c.opMargin < 0) { base = 0; mom = 0.5; }
+      sOP = base + mom;
+    }
+    let sROE = 3;
+    if (c.roeAnn !== null) {
+      let lvl = c.roeAnn >= 20 ? 4 : c.roeAnn >= 12 ? 3 : c.roeAnn >= 5 ? 2 : 0.5;
+      let trd = roeYoY === null ? 1 : (roeYoY >= 1 ? 2 : roeYoY >= -1 ? 1.2 : 0.3);
+      sROE = lvl + trd;
+    }
+    const profitPct = clamp((sGM + sOP + sROE) / 30, 0, 1);
+
+    // 3. Cash Flow (raw 0~20, scaled to W.cash)
+    let sOCF = 6;
+    if (c.ocfToNi !== null) {
+      if (c.ocf < 0) sOCF = 1;
+      else if (c.ocfToNi >= 100) sOCF = 12;
+      else if (c.ocfToNi >= 80) sOCF = 9.5;
+      else if (c.ocfToNi >= 50) sOCF = 6.5;
+      else sOCF = 3;
+    }
+    let sFCF = 4;
+    if (c.fcf !== null) {
+      let fcfPrev = p1 ? p1.fcf : null;
+      if (c.fcf > 0 && (fcfPrev === null || c.fcf >= fcfPrev)) sFCF = 8;
+      else if (c.fcf > 0) sFCF = 6;
+      else if (c.ocf > 0) sFCF = 3.5;
+      else sFCF = 0.5;
+    }
+    const cashPct = clamp((sOCF + sFCF) / 20, 0, 1);
+
+    // 4. Health (raw 0~20, scaled to W.health)
+    let sDebt = 3.5;
+    if (c.debtRatio !== null) {
+      let drYoY = diffVal(c.debtRatio, p4 ? p4.debtRatio : null);
+      let lvl = c.debtRatio <= 40 ? 5 : c.debtRatio <= 55 ? 3.8 : c.debtRatio <= 68 ? 2.2 : 0.8;
+      let trd = drYoY === null ? 1 : (drYoY <= 0 ? 2 : drYoY <= 4 ? 1.2 : 0.2);
+      sDebt = lvl + trd;
+    }
+    let sCurr = 3;
+    if (c.currentRatio !== null) {
+      sCurr = c.currentRatio >= 180 ? 6 : c.currentRatio >= 130 ? 4.8 : c.currentRatio >= 100 ? 3 : 0.8;
+    }
+    let sWC = 4;
+    let invYoY = pctChange(c.inventory, p4 ? p4.inventory : null);
+    let recYoY = pctChange(c.receivables, p4 ? p4.receivables : null);
+    if (revYoY !== null && (invYoY !== null || recYoY !== null)) {
+      let invGap = invYoY !== null ? (invYoY - revYoY) : 0;
+      let recGap = recYoY !== null ? (recYoY - revYoY) : 0;
+      let worstGap = Math.max(invGap, recGap);
+      if (worstGap <= 5) sWC = 7;
+      else if (worstGap <= 15) sWC = 5;
+      else if (worstGap <= 30) sWC = 2.5;
+      else sWC = 0.5;
+    }
+    const healthPct = clamp((sDebt + sCurr + sWC) / 20, 0, 1);
+
+    const growth = Math.round(growthPct * W.growth * 10) / 10;
+    const profit = Math.round(profitPct * W.profit * 10) / 10;
+    const cash = Math.round(cashPct * W.cash * 10) / 10;
+    const health = Math.round(healthPct * W.health * 10) / 10;
+    const baseTotal = Math.round((growth + profit + cash + health) * 10) / 10;
+
+    return {
+      baseTotal, growth, profit, cash, health,
+      growthPct: Math.round(growthPct * 100),
+      profitPct: Math.round(profitPct * 100),
+      cashPct: Math.round(cashPct * 100),
+      healthPct: Math.round(healthPct * 100),
+      revYoY, revQoQ, rev2Q, epsYoY, epsQoQ, eps2Q, gmYoY, gmQoQ, opYoY, opQoQ, invYoY, recYoY
+    };
+  }
+
+  const latestScore = computeScoresAt(n - 1);
+  const prevYearScore = n >= 5 ? computeScoresAt(n - 5) : {
+    growthPct: 60, profitPct: 60, cashPct: 60, healthPct: 60
+  };
+
+  // Apply Per-Company Special Adjustment
+  const adj = activeConfig.companyAdjustments[dataset.stockId] || { outlook: 0, valuation: 0, note: "" };
+  const totalAdj = (adj.outlook || 0) + (adj.valuation || 0);
+  const finalTotal = Math.round(clamp(latestScore.baseTotal + totalAdj, 0, 100) * 10) / 10;
+
+  // Inflection Status
+  let inflection = { label: "高檔整理／持平", desc: "近兩季與去年同期變化溫和，基本面維持穩定步調。" };
+  const revAcc = (latestScore.revYoY !== null && latestScore.revYoY > 5) && (latestScore.revQoQ !== null && latestScore.revQoQ > 2) && (latestScore.rev2Q !== null && latestScore.rev2Q > 4);
+  const marginUp = (latestScore.gmQoQ !== null && latestScore.gmQoQ > 0.3) || (latestScore.opQoQ !== null && latestScore.opQoQ > 0.3);
+  const prevWeak = T1 && T2 && (T1.revenue <= T2.revenue * 1.01);
+  const nowBounce = (latestScore.revQoQ !== null && latestScore.revQoQ > 3) && marginUp;
+  const deteriorating = ((latestScore.revYoY !== null && latestScore.revYoY < -5) && (latestScore.revQoQ !== null && latestScore.revQoQ < -2)) ||
+                        ((latestScore.gmQoQ !== null && latestScore.gmQoQ < -1) && (latestScore.gmYoY !== null && latestScore.gmYoY < -1));
+
+  if (deteriorating) {
+    inflection = { label: "動能轉弱／基本面惡化", desc: "最新一季營收或核心獲利率同步較上季及去年同期下滑，趨勢呈現轉差訊號。" };
+  } else if (revAcc && (latestScore.gmYoY === null || latestScore.gmYoY >= -0.5)) {
+    inflection = { label: "加速成長／正向擴張", desc: "最新一季較前兩季連續走升，且年對年維持明顯成長，基本面處於強勢擴張軌道。" };
+  } else if (prevWeak && nowBounce) {
+    inflection = { label: "谷底翻揚／正向轉折", desc: "前兩季處於調整低檔，但最新一季營收與獲利率同步回溫，浮現右側翻揚跡象。" };
+  }
+
+  // Updated Rating Thresholds (Default: >=85 加碼, 70-84 持有, 55-69 減碼, <=54 全數賣出)
+  const TH = activeConfig.thresholds;
+  let rating = { label: "建議全數賣出 (Sell All)", cls: "badge-sell", action: `綜合評分低於 ${TH.reduce} 分，基本面顯著轉差或風險過高，建議果斷執行停損／全數出清。` };
+  if (finalTotal >= TH.add) {
+    rating = { label: "建議加碼 (Add / Buy)", cls: "badge-strong", action: `綜合評分達 ${TH.add} 分以上，財報動能與品質全面強勢，具備逢回加碼或核心重倉條件。` };
+  } else if (finalTotal >= TH.hold) {
+    rating = { label: "建議持有 (Hold)", cls: "badge-hold", action: `綜合評分落在 ${TH.hold}–${TH.add - 1} 分區間，整體體質穩健，建議維持現有部位續抱觀察。` };
+  } else if (finalTotal >= TH.reduce) {
+    rating = { label: "建議減碼 (Reduce)", cls: "badge-watch", action: `綜合評分落在 ${TH.reduce}–${TH.hold - 1} 分區間，動能轉弱或訊號分歧，建議逐步減碼降風險。` };
+  }
+
+  // Red Flags
+  const flags = [];
+  if (T.ocf !== null && T.netIncome > 0 && (T.ocf < 0 || T.ocfToNi < 50)) {
+    flags.push({ level: "red", text: `盈餘含金量警訊：本季稅後淨利為正，但營業現金流僅佔淨利 ${T.ocfToNi.toFixed(1)}%（${T.ocf < 0 ? "呈現淨流出" : "低於 50%"}），須留意應收與庫存資金積壓。` });
+  }
+  if (latestScore.revYoY !== null && latestScore.invYoY !== null && (latestScore.invYoY - latestScore.revYoY) > 15) {
+    flags.push({ level: "red", text: `存貨異常堆積警訊：存貨年增 ${latestScore.invYoY.toFixed(1)}%，大幅高於營收年增 ${latestScore.revYoY.toFixed(1)}%，可能面臨去化或跌價壓力。` });
+  }
+  if (latestScore.revYoY !== null && latestScore.recYoY !== null && (latestScore.recYoY - latestScore.revYoY) > 15) {
+    flags.push({ level: "amber", text: `應收帳款擴張偏快：應收帳款年增 ${latestScore.recYoY.toFixed(1)}%，高於營收年增 ${latestScore.revYoY.toFixed(1)}%，需留意收款天數是否拉長。` });
+  }
+  if ((latestScore.gmQoQ !== null && latestScore.gmQoQ < -1.5 && latestScore.gmYoY !== null && latestScore.gmYoY < -1.5) ||
+      (latestScore.opQoQ !== null && latestScore.opQoQ < -1.5 && latestScore.opYoY !== null && latestScore.opYoY < -1.5)) {
+    flags.push({ level: "red", text: `本業獲利失速：毛利率或營業利益率同時較上季（QoQ）及去年同期（YoY）下滑超過 1.5 個百分點。` });
+  }
+  if (T.operatingIncome !== null && T.netIncome > 0 && T.netIncome > T.operatingIncome * 1.25) {
+    flags.push({ level: "amber", text: `業外獲利比重偏高：稅後淨利明顯高於營業淨利，請留意是否包含一次性處分利益或匯兌收益。` });
+  }
+  if (T.currentRatio !== null && T.currentRatio < 100) {
+    flags.push({ level: "red", text: `短期償債壓力：流動比率為 ${T.currentRatio.toFixed(1)}%，已低於 100% 警戒線。` });
+  }
+  if (T.debtRatio !== null && T4 && T4.debtRatio !== null && (T.debtRatio - T4.debtRatio) > 8) {
+    flags.push({ level: "amber", text: `槓桿快速上升：負債比率由去年同期 ${T4.debtRatio.toFixed(1)}% 攀升至 ${T.debtRatio.toFixed(1)}%。` });
+  }
+  if (flags.length === 0) {
+    flags.push({ level: "ok", text: "未偵測到重大紅燈異常：獲利三率、現金流含金量、存貨增速與償債結構皆處於健康區間。" });
+  }
+
+  return { qs, T, T1, T2, T4, latestScore, prevYearScore, adj, totalAdj, finalTotal, inflection, rating, flags };
+}
+
+// ============================================================
+// 5. UI RENDERING
+// ============================================================
+function fmtBillion(val) {
+  if (val === null || val === undefined || isNaN(val)) return "N/A";
+  return (val / 100000).toLocaleString("zh-TW", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " 億";
+}
+function fmtPct(val, showSign = false) {
+  if (val === null || val === undefined || isNaN(val)) return "N/A";
+  const sign = showSign && val > 0 ? "+" : "";
+  return sign + val.toFixed(2) + "%";
+}
+function fmtPts(val) {
+  if (val === null || val === undefined || isNaN(val)) return "N/A";
+  const sign = val > 0 ? "+" : "";
+  return sign + val.toFixed(2) + " pt";
+}
+function deltaClass(val, invert = false) {
+  if (val === null || val === undefined || isNaN(val) || Math.abs(val) < 0.05) return "flat";
+  return (invert ? val < 0 : val > 0) ? "up" : "down";
+}
+
+function renderDashboard(dataset) {
+  currentDataset = dataset;
+  const res = scoreDataset(dataset);
+  const { qs, T, T1, T2, T4, latestScore, prevYearScore, adj, totalAdj, finalTotal, inflection, rating, flags } = res;
+  const W = activeConfig.weights;
+
+  document.getElementById("stockTitle").textContent = `${dataset.stockId} ${dataset.stockName}`;
+  document.getElementById("stockSubMeta").textContent = dataset.industry ? `產業別：${dataset.industry}` : "";
+  document.getElementById("dataSourceLabel").textContent = `資料來源：${dataset.source}`;
+  document.getElementById("latestQuarterLabel").textContent = `基準季：${T.quarter}`;
+
+  const badge = document.getElementById("ratingBadge");
+  badge.className = `rating-badge ${rating.cls}`;
+  badge.textContent = rating.label;
+
+  const adjSignStr = totalAdj > 0 ? `+${totalAdj}` : `${totalAdj}`;
+  document.getElementById("scoreBreakdownPill").innerHTML =
+    `財報基礎分 <strong>${latestScore.baseTotal.toFixed(1)}</strong> ＋ 單股特調 <strong style="color:${totalAdj > 0 ? 'var(--green)' : totalAdj < 0 ? 'var(--red)' : 'var(--text)'}">${adjSignStr}</strong>`;
+  document.getElementById("inflectionTag").textContent = `轉折判定：${inflection.label}`;
+
+  // Dimension bars
+  const dims = [
+    { name: "成長動能（營收 / EPS）", score: latestScore.growth, max: W.growth, color: "#38bdf8" },
+    { name: "獲利品質（三率 / ROE）", score: latestScore.profit, max: W.profit, color: "#10b981" },
+    { name: "現金流與含金量", score: latestScore.cash, max: W.cash, color: "#a78bfa" },
+    { name: "財務體質與營運資金", score: latestScore.health, max: W.health, color: "#f59e0b" }
+  ];
+  document.getElementById("dimGrid").innerHTML = dims.map(d => {
+    const pct = d.max > 0 ? Math.round((d.score / d.max) * 100) : 0;
+    return `
+      <div class="dim-item">
+        <div class="dim-head">
+          <span>${d.name}</span>
+          <strong>${d.score.toFixed(1)} / ${d.max}</strong>
+        </div>
+        <div class="dim-bar-bg">
+          <div class="dim-bar-fill" style="width:${pct}%; background:${d.color};"></div>
+        </div>
+      </div>`;
+  }).join("");
+
+  // Per-company adjustment banner
+  const oStr = adj.outlook > 0 ? `+${adj.outlook}` : `${adj.outlook || 0}`;
+  const vStr = adj.valuation > 0 ? `+${adj.valuation}` : `${adj.valuation || 0}`;
+  const noteStr = adj.note ? `｜ 備註：${adj.note}` : "";
+  document.getElementById("adjBannerText").innerHTML = `
+    <span>🎯 <strong>單一公司特調（${dataset.stockId}）</strong>：未來 3-6 月展望 <strong>${oStr} 分</strong> ｜ 股價估值 <strong>${vStr} 分</strong> ${noteStr}</span>
+  `;
+
+  document.getElementById("diagnosisText").innerHTML =
+    `<strong>【客觀診斷】</strong>${inflection.desc} ${rating.action}`;
+
+  document.getElementById("flagsWrap").innerHTML = flags.map(f => {
+    const cls = f.level === "red" ? "flag-red" : f.level === "amber" ? "flag-amber" : "flag-ok";
+    const icon = f.level === "red" ? "🚨" : f.level === "amber" ? "⚠️" : "✅";
+    return `<div class="flag-item ${cls}"><span>${icon}</span><span>${f.text}</span></div>`;
+  }).join("");
+
+  const kpis = [
+    { label: "單季營收", val: fmtBillion(T.revenue), qoq: pctChange(T.revenue, T1?.revenue), q2: pctChange(T.revenue, T2?.revenue), yoy: pctChange(T.revenue, T4?.revenue), fmt: v => fmtPct(v, true) },
+    { label: "單季 EPS", val: T.eps != null ? `${T.eps.toFixed(2)} 元` : "N/A", qoq: pctChange(T.eps, T1?.eps), q2: pctChange(T.eps, T2?.eps), yoy: pctChange(T.eps, T4?.eps), fmt: v => fmtPct(v, true) },
+    { label: "毛利率", val: fmtPct(T.grossMargin), qoq: diffVal(T.grossMargin, T1?.grossMargin), q2: diffVal(T.grossMargin, T2?.grossMargin), yoy: diffVal(T.grossMargin, T4?.grossMargin), fmt: fmtPts },
+    { label: "營業利益率", val: fmtPct(T.opMargin), qoq: diffVal(T.opMargin, T1?.opMargin), q2: diffVal(T.opMargin, T2?.opMargin), yoy: diffVal(T.opMargin, T4?.opMargin), fmt: fmtPts },
+    { label: "營業現金流", val: fmtBillion(T.ocf), qoq: pctChange(T.ocf, T1?.ocf), q2: pctChange(T.ocf, T2?.ocf), yoy: pctChange(T.ocf, T4?.ocf), fmt: v => fmtPct(v, true) },
+    { label: "負債比率", val: fmtPct(T.debtRatio), qoq: diffVal(T.debtRatio, T1?.debtRatio), q2: diffVal(T.debtRatio, T2?.debtRatio), yoy: diffVal(T.debtRatio, T4?.debtRatio), fmt: fmtPts, invert: true }
+  ];
+
+  document.getElementById("kpiGrid").innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.val}</div>
+      <div class="kpi-deltas">
+        <div class="delta-row"><span>vs T-1</span><span class="${deltaClass(k.qoq, k.invert)}">${k.fmt(k.qoq)}</span></div>
+        <div class="delta-row"><span>vs T-2</span><span class="${deltaClass(k.q2, k.invert)}">${k.fmt(k.q2)}</span></div>
+        <div class="delta-row"><span>vs T-4</span><span class="${deltaClass(k.yoy, k.invert)}">${k.fmt(k.yoy)}</span></div>
+      </div>
+    </div>
+  `).join("");
+
+  renderGauge(finalTotal);
+  renderRevNetChart(qs);
+  renderMarginChart(qs);
+  renderRadarChart(latestScore, prevYearScore);
+  renderCashflowChart(qs);
+  renderStructureChart(qs);
+  renderCompareTable(T, T1, T2, T4);
+}
+
+function renderGauge(score) {
+  const TH = activeConfig.thresholds;
+  const color = score >= TH.add ? "#10b981" : score >= TH.hold ? "#3b82f6" : score >= TH.reduce ? "#f59e0b" : "#ef4444";
+  charts.gaugeChart.setOption({
+    series: [{
+      type: "gauge",
+      startAngle: 205,
+      endAngle: -25,
+      min: 0,
+      max: 100,
+      radius: "95%",
+      progress: { show: true, width: 14, roundCap: true, itemStyle: { color } },
+      axisLine: { roundCap: true, lineStyle: { width: 14, color: [[1, "#1e293b"]] } },
+      pointer: { show: false },
+      axisTick: { show: false },
+      splitLine: { show: false },
+      axisLabel: { show: false },
+      detail: { valueAnimation: true, offsetCenter: [0, "5%"], fontSize: 38, fontWeight: 800, color: "#f8fafc", formatter: "{value}" },
+      title: { offsetCenter: [0, "34%"], color: "#94a3b8", fontSize: 12 },
+      data: [{ value: score, name: "滿分 100 分" }]
+    }]
+  });
+}
+
+function renderRevNetChart(qs) {
+  const labels = qs.map(q => q.quarter);
+  const revData = qs.map(q => q.revenue != null ? +(q.revenue / 100000).toFixed(1) : null);
+  const niData = qs.map(q => q.netIncome != null ? +(q.netIncome / 100000).toFixed(1) : null);
+  const yoyData = qs.map((q, idx) => idx >= 4 ? +(pctChange(q.revenue, qs[idx - 4].revenue) ?? 0).toFixed(1) : null);
+
+  charts.revNetChart.setOption({
+    tooltip: { trigger: "axis", backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" } },
+    legend: { data: ["單季營收", "稅後淨利", "營收 YoY%"], textStyle: { color: "#cbd5e1" }, top: 0 },
+    grid: { left: 48, right: 48, top: 36, bottom: 28 },
+    xAxis: { type: "category", data: labels, axisLabel: { color: "#94a3b8" } },
+    yAxis: [
+      { type: "value", name: "億元", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e293b" } } },
+      { type: "value", name: "YoY%", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8", formatter: "{value}%" }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: "單季營收", type: "bar", barMaxWidth: 24, itemStyle: { color: "#38bdf8", borderRadius: [4,4,0,0] }, data: revData },
+      { name: "稅後淨利", type: "bar", barMaxWidth: 24, itemStyle: { color: "#10b981", borderRadius: [4,4,0,0] }, data: niData },
+      { name: "營收 YoY%", type: "line", yAxisIndex: 1, smooth: true, symbolSize: 7, itemStyle: { color: "#f59e0b" }, data: yoyData }
+    ]
+  });
+}
+
+function renderMarginChart(qs) {
+  const labels = qs.map(q => q.quarter);
+  charts.marginChart.setOption({
+    tooltip: { trigger: "axis", backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" }, valueFormatter: v => v != null ? v + "%" : "N/A" },
+    legend: { data: ["毛利率", "營業利益率", "稅後淨利率"], textStyle: { color: "#cbd5e1" }, top: 0 },
+    grid: { left: 46, right: 20, top: 36, bottom: 28 },
+    xAxis: { type: "category", data: labels, axisLabel: { color: "#94a3b8" } },
+    yAxis: { type: "value", axisLabel: { color: "#94a3b8", formatter: "{value}%" }, splitLine: { lineStyle: { color: "#1e293b" } } },
+    series: [
+      { name: "毛利率", type: "line", smooth: true, symbolSize: 7, itemStyle: { color: "#38bdf8" }, data: qs.map(q => q.grossMargin != null ? +q.grossMargin.toFixed(2) : null) },
+      { name: "營業利益率", type: "line", smooth: true, symbolSize: 7, itemStyle: { color: "#10b981" }, data: qs.map(q => q.opMargin != null ? +q.opMargin.toFixed(2) : null) },
+      { name: "稅後淨利率", type: "line", smooth: true, symbolSize: 7, itemStyle: { color: "#a78bfa" }, data: qs.map(q => q.netMargin != null ? +q.netMargin.toFixed(2) : null) }
+    ]
+  });
+}
+
+function renderRadarChart(curr, prev) {
+  charts.radarChart.setOption({
+    tooltip: { backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" } },
+    legend: { data: ["最新一季 (T)", "去年同期 (T-4)"], textStyle: { color: "#cbd5e1" }, bottom: 0 },
+    radar: {
+      radius: "62%",
+      center: ["50%", "46%"],
+      indicator: [
+        { name: "成長動能", max: 100 },
+        { name: "獲利品質", max: 100 },
+        { name: "現金流品質", max: 100 },
+        { name: "財務體質", max: 100 }
+      ],
+      axisName: { color: "#cbd5e1", fontSize: 12 },
+      splitArea: { areaStyle: { color: ["rgba(30,41,59,0.2)", "rgba(30,41,59,0.45)"] } },
+      splitLine: { lineStyle: { color: "#334155" } }
+    },
+    series: [{
+      type: "radar",
+      data: [
+        { name: "最新一季 (T)", value: [curr.growthPct, curr.profitPct, curr.cashPct, curr.healthPct], itemStyle: { color: "#38bdf8" }, areaStyle: { color: "rgba(56, 189, 248, 0.25)" } },
+        { name: "去年同期 (T-4)", value: [prev.growthPct, prev.profitPct, prev.cashPct, prev.healthPct], itemStyle: { color: "#94a3b8" }, lineStyle: { type: "dashed" }, areaStyle: { color: "rgba(148, 163, 184, 0.12)" } }
+      ]
+    }]
+  });
+}
+
+function renderCashflowChart(qs) {
+  const labels = qs.map(q => q.quarter);
+  charts.cashflowChart.setOption({
+    tooltip: { trigger: "axis", backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" } },
+    legend: { data: ["稅後淨利", "營業現金流", "自由現金流"], textStyle: { color: "#cbd5e1" }, top: 0 },
+    grid: { left: 48, right: 20, top: 36, bottom: 28 },
+    xAxis: { type: "category", data: labels, axisLabel: { color: "#94a3b8" } },
+    yAxis: { type: "value", name: "億元", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e293b" } } },
+    series: [
+      { name: "稅後淨利", type: "bar", barMaxWidth: 16, itemStyle: { color: "#64748b" }, data: qs.map(q => +(q.netIncome / 100000).toFixed(1)) },
+      { name: "營業現金流", type: "bar", barMaxWidth: 16, itemStyle: { color: "#10b981" }, data: qs.map(q => q.ocf != null ? +(q.ocf / 100000).toFixed(1) : null) },
+      { name: "自由現金流", type: "line", smooth: true, symbolSize: 7, itemStyle: { color: "#a78bfa" }, data: qs.map(q => q.fcf != null ? +(q.fcf / 100000).toFixed(1) : null) }
+    ]
+  });
+}
+
+function renderStructureChart(qs) {
+  const labels = qs.map(q => q.quarter);
+  charts.structureChart.setOption({
+    tooltip: { trigger: "axis", backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" } },
+    legend: { data: ["存貨(億)", "負債比%", "流動比%"], textStyle: { color: "#cbd5e1" }, top: 0 },
+    grid: { left: 48, right: 48, top: 36, bottom: 28 },
+    xAxis: { type: "category", data: labels, axisLabel: { color: "#94a3b8" } },
+    yAxis: [
+      { type: "value", name: "億元", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8" }, splitLine: { lineStyle: { color: "#1e293b" } } },
+      { type: "value", name: "%", nameTextStyle: { color: "#94a3b8" }, axisLabel: { color: "#94a3b8", formatter: "{value}%" }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: "存貨(億)", type: "bar", barMaxWidth: 20, itemStyle: { color: "rgba(245, 158, 11, 0.55)", borderRadius: [4,4,0,0] }, data: qs.map(q => q.inventory != null ? +(q.inventory / 100000).toFixed(1) : null) },
+      { name: "負債比%", type: "line", yAxisIndex: 1, smooth: true, symbolSize: 6, itemStyle: { color: "#ef4444" }, data: qs.map(q => q.debtRatio != null ? +q.debtRatio.toFixed(1) : null) },
+      { name: "流動比%", type: "line", yAxisIndex: 1, smooth: true, symbolSize: 6, itemStyle: { color: "#38bdf8" }, data: qs.map(q => q.currentRatio != null ? +q.currentRatio.toFixed(1) : null) }
+    ]
+  });
+}
+
+function renderCompareTable(T, T1, T2, T4) {
+  document.getElementById("thT").textContent = `最新季 (${T?.quarter || "-"})`;
+  document.getElementById("thT1").textContent = `上一季 (${T1?.quarter || "-"})`;
+  document.getElementById("thT2").textContent = `前兩季 (${T2?.quarter || "-"})`;
+  document.getElementById("thT4").textContent = `去年同期 (${T4?.quarter || "-"})`;
+
+  const rows = [
+    { name: "營業收入", key: "revenue", fmt: fmtBillion, isRate: false },
+    { name: "營業毛利", key: "grossProfit", fmt: fmtBillion, isRate: false },
+    { name: "營業淨利", key: "operatingIncome", fmt: fmtBillion, isRate: false },
+    { name: "稅後淨利", key: "netIncome", fmt: fmtBillion, isRate: false },
+    { name: "每股盈餘 (EPS)", key: "eps", fmt: v => v != null ? v.toFixed(2) + " 元" : "N/A", isRate: false },
+    { name: "毛利率", key: "grossMargin", fmt: fmtPct, isRate: true },
+    { name: "營業利益率", key: "opMargin", fmt: fmtPct, isRate: true },
+    { name: "稅後淨利率", key: "netMargin", fmt: fmtPct, isRate: true },
+    { name: "單季年化 ROE", key: "roeAnn", fmt: fmtPct, isRate: true },
+    { name: "營業現金流 (OCF)", key: "ocf", fmt: fmtBillion, isRate: false },
+    { name: "自由現金流 (FCF)", key: "fcf", fmt: fmtBillion, isRate: false },
+    { name: "存貨金額", key: "inventory", fmt: fmtBillion, isRate: false, invert: true },
+    { name: "應收帳款淨額", key: "receivables", fmt: fmtBillion, isRate: false, invert: true },
+    { name: "負債比率", key: "debtRatio", fmt: fmtPct, isRate: true, invert: true },
+    { name: "流動比率", key: "currentRatio", fmt: fmtPct, isRate: true }
+  ];
+
+  document.getElementById("compareTbody").innerHTML = rows.map(r => {
+    const vT = T ? T[r.key] : null;
+    const v1 = T1 ? T1[r.key] : null;
+    const v2 = T2 ? T2[r.key] : null;
+    const v4 = T4 ? T4[r.key] : null;
+    const d1 = r.isRate ? diffVal(vT, v1) : pctChange(vT, v1);
+    const d2 = r.isRate ? diffVal(vT, v2) : pctChange(vT, v2);
+    const d4 = r.isRate ? diffVal(vT, v4) : pctChange(vT, v4);
+    const dFmt = r.isRate ? fmtPts : (v => fmtPct(v, true));
+    return `
+      <tr>
+        <td>${r.name}</td>
+        <td><strong>${r.fmt(vT)}</strong></td>
+        <td>${r.fmt(v1)}</td>
+        <td>${r.fmt(v2)}</td>
+        <td>${r.fmt(v4)}</td>
+        <td class="${deltaClass(d1, r.invert)}">${dFmt(d1)}</td>
+        <td class="${deltaClass(d2, r.invert)}">${dFmt(d2)}</td>
+        <td class="${deltaClass(d4, r.invert)}">${dFmt(d4)}</td>
+      </tr>`;
+  }).join("");
+}
+
+// ============================================================
+// 6. FINMIND API FETCHER & UTILITIES
+// ============================================================
+function dateToQuarter(dateStr) {
+  const [y, m] = dateStr.split("-");
+  return `${y}Q${Math.ceil(parseInt(m, 10) / 3)}`;
+}
+
+async function finmindQuery(dataset, stockId, startDate) {
+  const token = localStorage.getItem("finmind_token") || "";
+  const params = new URLSearchParams({ dataset, data_id: stockId, start_date: startDate });
+  if (token) params.append("token", token);
+  const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?${params.toString()}`);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const json = await resp.json();
+  if (json.status !== 200) throw new Error(json.msg || "FinMind API 錯誤");
+  return json.data || [];
+}
+
+function pickValue(map, keys) {
+  for (const k of keys) {
+    if (map[k] !== undefined && map[k] !== null && !isNaN(map[k])) return Number(map[k]);
+  }
+  return null;
+}
+
+async function fetchFromFinMind(stockId) {
+  const id = stockId.trim();
+  if (!id) return;
+  showStatus(`正在向 FinMind API 抓取 ${id} 近兩年四大報表數據...`, "info");
+  const startDate = `${new Date().getFullYear() - 2}-01-01`;
+
+  try {
+    const [infoData, isData, bsData, cfData] = await Promise.all([
+      finmindQuery("TaiwanStockInfo", id, startDate).catch(() => []),
+      finmindQuery("TaiwanStockFinancialStatements", id, startDate),
+      finmindQuery("TaiwanStockBalanceSheet", id, startDate),
+      finmindQuery("TaiwanStockCashFlowsStatement", id, startDate)
+    ]);
+    if (!isData.length) throw new Error(`查無 ${id} 的損益表資料，請確認股票代碼是否正確。`);
+
+    const byQuarter = {};
+    const ingest = (rows, bucket) => {
+      rows.forEach(r => {
+        const q = dateToQuarter(r.date);
+        if (!byQuarter[q]) byQuarter[q] = { is: {}, bs: {}, cf: {} };
+        byQuarter[q][bucket][r.type] = r.value;
+        if (r.origin_name) byQuarter[q][bucket][r.origin_name] = r.value;
+      });
+    };
+    ingest(isData, "is"); ingest(bsData, "bs"); ingest(cfData, "cf");
+
+    const toK = v => v !== null ? v / 1000 : null;
+    const quarters = Object.keys(byQuarter).sort().map(q => {
+      const { is, bs, cf } = byQuarter[q];
+      return {
+        quarter: q,
+        revenue: toK(pickValue(is, ["Revenue", "營業收入合計", "營業收入淨額"])),
+        grossProfit: toK(pickValue(is, ["GrossProfit", "營業毛利（毛損）", "營業毛利（毛損）淨額"])),
+        operatingIncome: toK(pickValue(is, ["OperatingIncome", "營業利益（損失）", "營業淨利"])),
+        netIncome: toK(pickValue(is, ["EquityAttributableToOwnersOfParent", "IncomeAfterTaxes", "本期淨利（淨損）", "歸屬於母公司業主之淨利（損）"])),
+        eps: pickValue(is, ["EPS", "基本每股盈餘（元）"]),
+        totalAssets: toK(pickValue(bs, ["TotalAssets", "資產總計", "資產總額"])),
+        totalLiabilities: toK(pickValue(bs, ["TotalLiabilities", "負債總計", "負債總額"])),
+        equity: toK(pickValue(bs, ["EquityAttributableToOwnersOfParent", "Equity", "權益總計", "權益總額"])),
+        currentAssets: toK(pickValue(bs, ["CurrentAssets", "流動資產合計"])),
+        currentLiabilities: toK(pickValue(bs, ["CurrentLiabilities", "流動負債合計"])),
+        inventory: toK(pickValue(bs, ["Inventories", "存貨"])),
+        receivables: toK(pickValue(bs, ["AccountsAndNotesReceivableNet", "AccountsReceivableNet", "應收帳款淨額", "應收票據及帳款淨額"])),
+        ocf: toK(pickValue(cf, ["CashFlowsFromOperatingActivities", "營業活動之淨現金流入（流出）"])),
+        capex: toK(pickValue(cf, ["PropertyAndPlantAndEquipment", "取得不動產、廠房及設備"]))
+      };
+    }).filter(q => q.revenue !== null);
+
+    if (quarters.length < 2) throw new Error(`資料季數不足（僅 ${quarters.length} 季）。`);
+
+    const stockMeta = infoData[0] || {};
+    const dataset = {
+      stockId: id,
+      stockName: stockMeta.stock_name || `台股 ${id}`,
+      industry: stockMeta.industry_category || "",
+      source: `FinMind 公開財報 API（共 ${quarters.length} 季）`,
+      quarters: quarters.slice(-8)
+    };
+    clearActiveDemoChip();
+    renderDashboard(dataset);
+    showStatus(`已成功載入 ${dataset.stockId} ${dataset.stockName} 最新 ${dataset.quarters.length} 季財報數據！`, "success");
+  } catch (err) {
+    showStatus(`抓取失敗：${err.message}`, "error");
+  }
+}
+
+function showStatus(msg, type = "info") {
+  const bar = document.getElementById("statusBar");
+  bar.className = `status-bar show status-${type}`;
+  document.getElementById("statusText").textContent = msg;
+}
+function hideStatus() { document.getElementById("statusBar").className = "status-bar"; }
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function saveToken() {
+  localStorage.setItem("finmind_token", document.getElementById("tokenInput").value.trim());
+  closeModal("tokenModal");
+  showStatus("FinMind API Token 已儲存至本機瀏覽器。", "success");
+}
+function clearToken() {
+  localStorage.removeItem("finmind_token");
+  document.getElementById("tokenInput").value = "";
+  closeModal("tokenModal");
+}
+
+function getWatchlist() {
+  try { return JSON.parse(localStorage.getItem("fa_watchlist") || '["2330","2454","2002"]'); }
+  catch { return ["2330", "2454", "2002"]; }
+}
+function renderWatchlist() {
+  const list = getWatchlist();
+  document.getElementById("watchlistChips").innerHTML = `<span class="chip-label">自選追蹤：</span>` + list.map(id => `
+    <span class="chip" onclick="quickFetch('${id}')">
+      ${id}
+      <span class="remove-x" onclick="event.stopPropagation(); removeWatch('${id}')">×</span>
+    </span>
+  `).join("");
+}
+function addWatch() {
+  const id = document.getElementById("stockInput").value.trim();
+  if (!id) return;
+  const list = getWatchlist();
+  if (!list.includes(id)) {
+    list.push(id);
+    localStorage.setItem("fa_watchlist", JSON.stringify(list));
+    renderWatchlist();
+    showStatus(`已將 ${id} 加入自選追蹤清單。`, "success");
+  }
+}
+function removeWatch(id) {
+  localStorage.setItem("fa_watchlist", JSON.stringify(getWatchlist().filter(x => x !== id)));
+  renderWatchlist();
+}
+function quickFetch(id) {
+  document.getElementById("stockInput").value = id;
+  fetchFromFinMind(id);
+}
+function clearActiveDemoChip() {
+  document.querySelectorAll("#demoChips .chip").forEach(c => c.classList.remove("active"));
+}
+
+function handleFileImport(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const text = e.target.result;
+      if (file.name.endsWith(".json")) {
+        const parsed = JSON.parse(text);
+        if (parsed.type === "FA_ENCRYPTED_BACKUP" && parsed.encryptedConfig) {
+          localStorage.setItem("fa_owner_hash", parsed.ownerHash);
+          localStorage.setItem("fa_encrypted_config", parsed.encryptedConfig);
+          ownerPasswordSession = null;
+          updateLockButtonUI();
+          closeModal("importModal");
+          showStatus("已還原加密參數備份！請點選右上角「參數與特調」輸入密碼解鎖套用。", "success");
+          return;
+        }
+        const quarters = Array.isArray(parsed) ? parsed : (parsed.quarters || []);
+        if (quarters.length < 2) throw new Error("檔案至少需包含 2 季資料");
+        clearActiveDemoChip();
+        renderDashboard({ stockId: file.name.replace(/\.json$/i, ""), stockName: "自訂匯入標的", industry: "手動匯入", source: `本機檔案（${file.name}）`, quarters });
+      } else {
+        const lines = text.trim().split(/\r?\n/);
+        const headers = lines[0].split(",").map(h => h.trim());
+        const quarters = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map(c => c.trim());
+          if (cols.length < 2) continue;
+          const row = {};
+          headers.forEach((h, idx) => row[h] = h === "quarter" ? cols[idx] : (cols[idx] === "" ? null : Number(cols[idx])));
+          quarters.push(row);
+        }
+        if (quarters.length < 2) throw new Error("檔案至少需包含 2 季資料");
+        clearActiveDemoChip();
+        renderDashboard({ stockId: file.name.replace(/\.csv$/i, ""), stockName: "自訂匯入標的", industry: "手動匯入", source: `本機檔案（${file.name}）`, quarters });
+      }
+      closeModal("importModal");
+      showStatus(`成功匯入 ${file.name}！`, "success");
+    } catch (err) {
+      showStatus(`匯入解析失敗：${err.message}`, "error");
+    }
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+function downloadTemplateCsv() {
+  const headers = "quarter,revenue,grossProfit,operatingIncome,netIncome,eps,totalAssets,totalLiabilities,equity,currentAssets,currentLiabilities,inventory,receivables,ocf,capex";
+  const rows = DEMO_DATA["2330_demo"].quarters.map(q =>
+    [q.quarter,q.revenue,q.grossProfit,q.operatingIncome,q.netIncome,q.eps,q.totalAssets,q.totalLiabilities,q.equity,q.currentAssets,q.currentLiabilities,q.inventory,q.receivables,q.ocf,q.capex].join(",")
+  );
+  const blob = new Blob(["\uFEFF" + headers + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "financial_template.csv";
+  a.click();
+}
+
+function exportCurrentCsv() {
+  if (!currentDataset) return;
+  const headers = "quarter,revenue,grossProfit,operatingIncome,netIncome,eps,totalAssets,totalLiabilities,equity,currentAssets,currentLiabilities,inventory,receivables,ocf,capex";
+  const rows = currentDataset.quarters.map(q =>
+    [q.quarter,q.revenue,q.grossProfit,q.operatingIncome,q.netIncome,q.eps,q.totalAssets,q.totalLiabilities,q.equity,q.currentAssets,q.currentLiabilities,q.inventory,q.receivables,q.ocf,q.capex].join(",")
+  );
+  const blob = new Blob(["\uFEFF" + headers + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentDataset.stockId}_financials.csv`;
+  a.click();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initCharts();
+  renderWatchlist();
+  updateLockButtonUI();
+  document.getElementById("tokenInput").value = localStorage.getItem("finmind_token") || "";
+
+  document.getElementById("fetchBtn").addEventListener("click", () => fetchFromFinMind(document.getElementById("stockInput").value));
+  document.getElementById("stockInput").addEventListener("keydown", e => { if (e.key === "Enter") fetchFromFinMind(e.target.value); });
+  document.getElementById("ownerLockBtn").addEventListener("click", openOwnerModal);
+  document.getElementById("ownerPassInput").addEventListener("keydown", e => { if (e.key === "Enter") submitOwnerAuth(); });
+  document.getElementById("saveWatchBtn").addEventListener("click", addWatch);
+  document.getElementById("tokenModalBtn").addEventListener("click", () => openModal("tokenModal"));
+  document.getElementById("importModalBtn").addEventListener("click", () => openModal("importModal"));
+  document.getElementById("fileUploadInput").addEventListener("change", handleFileImport);
+  document.getElementById("exportCsvBtn").addEventListener("click", exportCurrentCsv);
+
+  document.querySelectorAll("#demoChips .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      clearActiveDemoChip();
+      chip.classList.add("active");
+      hideStatus();
+      renderDashboard(DEMO_DATA[chip.getAttribute("data-demo")]);
+    });
+  });
+
+  renderDashboard(DEMO_DATA["2330_demo"]);
+});
+</script>
+</body>
+</html>
