@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>財報轉折與估值矩陣決策系統 v5.1</title>
+  <title>財報轉折與估值矩陣決策系統 v5.2</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <style>
     :root {
       --fs: 1;
@@ -51,6 +52,7 @@
     body.print-mode .quick-strip,
     body.print-mode .sprite-bar,
     body.print-mode .watchlist-drawer,
+    body.print-mode .holdings-drawer,
     body.print-mode .fin-reg-bar,
     body.print-mode .rd-override-bar,
     body.print-mode .status-bar,
@@ -391,6 +393,74 @@
       background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.4);
     }
 
+
+    /* v5.2 Autocomplete, Holdings Drawer, Quick Watch Toggle & OCR Staging */
+    .search-ac-wrap { position: relative; }
+    .ac-dropdown {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0;
+      min-width: 245px; max-height: 280px; overflow-y: auto; z-index: 500;
+      background: var(--surface); border: 1px solid var(--accent); border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55); padding: 4px;
+    }
+    .ac-dropdown.open { display: block; }
+    .ac-item {
+      padding: 8px 10px; border-radius: 7px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: calc(12.5px * var(--fs)); transition: 0.12s;
+    }
+    .ac-item:hover, .ac-item.active { background: rgba(56,189,248,0.16); color: var(--accent); }
+    .ac-cat { font-size: 11px; color: var(--muted); }
+
+    .holdings-drawer {
+      display: none; background: var(--surface); border: 1px solid rgba(56,189,248,0.45);
+      border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px;
+    }
+    .holdings-drawer.open { display: block; }
+
+    .track-toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: calc(12px * var(--fs)); font-weight: 600;
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.4); color: #fde68a;
+      cursor: pointer; user-select: none; margin-left: 8px;
+    }
+    .track-toggle input { accent-color: var(--amber); cursor: pointer; width: 14px; height: 14px; }
+    .track-toggle.in-holdings {
+      background: var(--green-bg); border-color: rgba(16,185,129,0.45); color: #6ee7b7; cursor: default;
+    }
+
+    .scan-progress-wrap {
+      display: none; margin-bottom: 12px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px 12px;
+    }
+    .scan-progress-wrap.show { display: block; }
+    .scan-bar-bg { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .scan-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.25s ease; }
+
+    .light-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle;
+    }
+    .dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot-blue { background: #60a5fa; box-shadow: 0 0 8px #60a5fa; }
+    .dot-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot-red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .dot-gray { background: var(--muted); }
+
+    .ocr-dropzone {
+      border: 2px dashed rgba(56,189,248,0.5); border-radius: 12px; padding: 18px;
+      text-align: center; background: rgba(14,165,233,0.06); cursor: pointer; transition: 0.15s;
+      margin-bottom: 12px;
+    }
+    .ocr-dropzone:hover { border-color: var(--accent); background: rgba(14,165,233,0.12); }
+    .staging-grid {
+      display: flex; flex-wrap: wrap; gap: 8px; max-height: 200px; overflow-y: auto;
+      padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+    }
+    .staging-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px; cursor: pointer;
+    }
+    .staging-chip input { accent-color: var(--accent); }
+
     @media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .charts-grid-3 { grid-template-columns: 1fr; } }
     @media (max-width: 860px) {
       .hero-grid, .charts-grid-2, .dim-grid, .threshold-grid { grid-template-columns: 1fr; }
@@ -416,7 +486,7 @@
       <div class="sprite-left">
         <div class="sprite-avatar" title="財報小精靈">🧙‍♂️</div>
         <div class="sprite-msg" id="spriteMsg">
-          <strong>財報小精靈 v5.1 導覽：</strong>一次抓取 <strong>5 年（60個月）</strong>完整財報，圖表支援 6M/1Y/2Y/3Y/5Y 自由切換，並已修復負債比計算與新增字體大小調整！
+          <strong>財報小精靈 v5.2 導覽：</strong>支援<strong>中文股名檢索</strong>、<strong>分批上傳截圖匯入持股清單＋一鍵警示健檢</strong>（買入自動從觀察清單移除），並已修復現金流與 EBITDA 單季還原！
         </div>
       </div>
       <div class="sprite-steps">
@@ -432,20 +502,23 @@
     <!-- Topbar -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-icon">FA5.1</div>
+        <div class="brand-icon">FA5.2</div>
         <div>
           <h1>
             財報轉折與估值矩陣決策系統
-            <span class="ver-badge" onclick="openModal('changelogModal')" title="檢視本次改版重點">✨ v5.1 更新重點</span>
+            <span class="ver-badge" onclick="openModal('changelogModal')" title="檢視本次改版重點">✨ v5.2 更新重點</span>
           </h1>
           <p>10 大產業本質模型（含電信／航運）｜ 基本面 × 專屬估值軸 ｜ 民國季別白話呈現</p>
         </div>
       </div>
 
       <div class="search-bar">
-        <div class="input-group">
-          <input type="text" id="stockInput" placeholder="台股代碼 2330" value="2330" maxlength="10" />
-          <button class="btn btn-primary btn-sm" id="fetchBtn">🔍 查詢</button>
+        <div class="search-ac-wrap">
+          <div class="input-group">
+            <input type="text" id="stockInput" placeholder="代碼或中文 如 台積" value="2330" maxlength="20" autocomplete="off" style="width:142px;" />
+            <button class="btn btn-primary btn-sm" id="fetchBtn">🔍 查詢</button>
+          </div>
+          <div class="ac-dropdown" id="acDropdown"></div>
         </div>
         <div class="select-wrap" title="切換產業評分模型">
           <select id="industrySelect" class="select-box">
@@ -461,8 +534,8 @@
             <option value="shipping">10. 航運業（P/B淨值比防高峰陷阱）</option>
           </select>
         </div>
-        <button class="btn btn-amber" id="addWatchBtn">⭐ 加入觀察清單</button>
-        <button class="btn" id="toggleWatchDrawerBtn">📋 觀察清單 (<span id="watchCountBadge">0</span>)</button>
+        <button class="btn btn-primary" id="toggleHoldingsDrawerBtn">💼 我的持股 (<span id="holdingsCountBadge">0</span>)</button>
+        <button class="btn" id="toggleWatchDrawerBtn">⭐ 觀察清單 (<span id="watchCountBadge">0</span>)</button>
         <button class="btn btn-green" onclick="exportPdfReport()">📄 匯出 PDF</button>
         <button class="btn btn-lock" id="ownerLockBtn">🔒 參數與級距（已上鎖）</button>
         <div class="font-ctrl no-print" title="調整介面字體大小">
@@ -489,6 +562,44 @@
         <button class="btn btn-sm" id="importModalBtn">📂 匯入財報／設定檔</button>
       </div>
     </div>
+
+    <!-- My Holdings Portfolio Drawer (With Screenshot Batch Import & One-Click Health Scan) -->
+    <section class="holdings-drawer" id="holdingsDrawer">
+      <div class="card-title">
+        <span>💼 我的持股清單（一鍵體質評分、燈號與財務紅燈警示）</span>
+        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+          <button class="btn btn-amber btn-sm" onclick="openHoldingsImportModal()">📸 分批上傳截圖／新增持股</button>
+          <button class="btn btn-primary btn-sm" id="scanHoldingsBtn" onclick="scanAllHoldings()">⚡ 一鍵掃描全部持股警示</button>
+          <button class="btn btn-sm" onclick="toggleHoldingsDrawer()">收合清單</button>
+        </div>
+      </div>
+
+      <div class="scan-progress-wrap" id="holdingsScanProgress">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span id="scanProgressText">準備掃描...</span>
+          <strong id="scanProgressPct">0%</strong>
+        </div>
+        <div class="scan-bar-bg"><div class="scan-bar-fill" id="scanBarFill"></div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>股票代碼與名稱</th>
+              <th>產業別</th>
+              <th>最新季</th>
+              <th>最新股價</th>
+              <th>體質分數與燈號</th>
+              <th>二維矩陣建議</th>
+              <th>財務警示狀態</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="holdingsTbody"></tbody>
+        </table>
+      </div>
+    </section>
 
     <!-- Watchlist Drawer -->
     <section class="watchlist-drawer" id="watchlistDrawer">
@@ -600,9 +711,13 @@
       <!-- Right: Stock Info + 4x3 Matrix + Dimensions + Diagnosis + Flags -->
       <div class="card">
         <div class="stock-header">
-          <div>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
             <span class="stock-name" id="stockTitle">--</span>
             <span class="industry-pill" id="industryPill">--</span>
+            <label class="track-toggle no-print" id="quickWatchLabel" title="勾選即可加入或移出我的觀察清單">
+              <input type="checkbox" id="quickWatchCheck" onchange="toggleQuickWatch(this.checked)" />
+              <span id="quickWatchText">追蹤至觀察清單</span>
+            </label>
           </div>
           <div class="stock-meta">
             <span id="dataSourceLabel">資料來源：--</span>
@@ -725,12 +840,20 @@
   <!-- 1. Changelog Modal (Full Trajectory v4.0 -> v5.0 -> v5.1) -->
   <div class="modal-backdrop" id="changelogModal">
     <div class="modal" style="max-width:650px;">
-      <h2>📜 版本改版軌跡與更新重點（v4.0 → v5.0 → v5.1）</h2>
+      <h2>📜 版本改版軌跡與更新重點（v4.0 → v5.0 → v5.1 → v5.2）</h2>
       <p>完整記錄系統從 v4.0 至今的核心功能演進與問題修復：</p>
 
       <div class="changelog-ver-title">
-        <span>🚀 v5.1 小改版更新重點</span>
+        <span>🚀 v5.2 小改版更新重點</span>
         <span class="changelog-tag-new">目前最新版本</span>
+      </div>
+      <div class="changelog-item"><strong>1. 修復現金流量表與 EBITDA 鋸齒失真（單季自動還原引擎）：</strong>修正 FinMind 現金流回傳 YTD 累計值導致 Q2～Q4 的 EBITDA 利潤率、營業現金流（OCF）與自由現金流（FCF）逐季暴衝的問題，自動以同年度相減還原真實單季數字；同步修復手機版圖表圖例與刻度重疊。</div>
+      <div class="changelog-item"><strong>2. 雙清單管理（我的持股清單 × 我的觀察清單）＋ 分批截圖匯入：</strong>支援分批上傳多張集保／券商截圖（純本機 OCR 辨識不外洩隱私）擴充「<strong>💼 我的持股清單</strong>」，並提供「<strong>⚡ 一鍵掃描全部持股警示</strong>」檢視分數、燈號與紅燈警訊；若將觀察清單中的個股買入或匯入持股，系統會自動比對並從觀察清單移除。</div>
+      <div class="changelog-item"><strong>3. 頂部搜尋框新增「中文名稱即時檢索」：</strong>忘記代碼時可直接輸入中文（如「台積」、「八方」、「寶雅」），即時彈出候選清單點選自動帶入代碼查詢；查詢完畢可直接勾選標題旁「☑️ 追蹤至觀察清單」。</div>
+
+      <div class="changelog-ver-title">
+        <span>🛠️ v5.1 改版重點</span>
+        <span style="font-size:11.5px; color:var(--muted);">5 年長週期與負債比修復</span>
       </div>
       <div class="changelog-item"><strong>1. 一次抓取過去 5 年（60 個月）財報＋圖表多區間自由切換：</strong>API 抓取範圍擴大至 60 個月（最多 20 季），畫面預設顯示過去 2 年（24 個月），並新增「<strong>6 個月／1 年／2 年（預設）／3 年／5 年</strong>」一鍵切換列，長短期趨勢一次看清。</div>
       <div class="changelog-item"><strong>2. 徹底修復「負債比率」無資訊／異常問題：</strong>擴充 FinMind 資產負債表欄位對應（補齊 <code>Assets / Liabilities / 資產合計 / 負債合計</code>），並加入<strong>雙重會計恆等式自動反推備援</strong>（流動＋非流動負債、資產總計 − 權益合計），確保所有台股負債比精準呈現。</div>
@@ -753,7 +876,7 @@
       <div class="changelog-item" style="border-left-color:var(--purple);"><strong>3. 民國季別白話化、財報小精靈、指標百科、觀察清單與 PDF 報告：</strong>全面取代 T-1/T-2/T-4 代號，新增可點擊白話百科、觀察清單總覽、加密設定檔匯出及 A4 白底 PDF 報告輸出。</div>
 
       <div class="modal-actions">
-        <button class="btn btn-primary" onclick="dismissChangelog()">我知道了，開始使用 v5.1！</button>
+        <button class="btn btn-primary" onclick="dismissChangelog()">我知道了，開始使用 v5.2！</button>
       </div>
     </div>
   </div>
@@ -894,8 +1017,50 @@
       <p id="watchNoteSub">--</p>
       <input type="text" id="watchNoteInput" placeholder="輸入觀察心得或目標價筆記（選填）" style="width:100%; margin-bottom:12px;" />
       <div class="modal-actions">
-        <button class="btn" onclick="closeModal('watchNoteModal')">取消</button>
+        <button class="btn" onclick="closeModal('watchNoteModal'); if(currentDataset) syncQuickWatchUI(currentDataset.stockId);">取消</button>
         <button class="btn btn-primary" onclick="confirmSaveWatchlist()">確認儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6b. Holdings Batch Screenshot Import & Manual Add Modal -->
+  <div class="modal-backdrop" id="holdingsImportModal">
+    <div class="modal" style="max-width:640px;">
+      <h2>💼 匯入與擴充「我的持股清單」</h2>
+      <p>支援<strong>分批上傳多張集保 e 存摺／券商庫存截圖</strong>（純瀏覽器本機 OCR 辨識，圖片絕不上傳伺服器），或直接輸入代碼／中文新增。匯入持股後，系統將自動比對並從「觀察清單」移除已買入標的。</p>
+
+      <div class="form-section">
+        <h3>📸 方式一：分批上傳多張持股截圖（本機私密 OCR 辨識）</h3>
+        <div class="ocr-dropzone" onclick="document.getElementById('ocrFileInput').click()">
+          <div style="font-size:26px; margin-bottom:4px;">🖼️</div>
+          <div style="font-weight:700; font-size:13.5px; color:var(--accent);">點此選擇 1 張或多張截圖（可重複點擊分批上傳）</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px;">系統自動抽取台股代碼並與官方上市櫃名單核對，過濾股數與市值雜訊</div>
+          <input type="file" id="ocrFileInput" accept="image/*" multiple style="display:none;" onchange="handleOcrScreenshots(event)" />
+        </div>
+        <div id="ocrStatusMsg" style="font-size:12.5px; color:#93c5fd; margin-bottom:8px; display:none;"></div>
+      </div>
+
+      <div class="form-section">
+        <h3>⌨️ 方式二：手動輸入代碼／中文名稱或批次貼上</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="manualHoldingInput" placeholder="輸入代碼或以空白/逗號分隔多檔 如 2330, 2603, 2412" style="flex:1; min-width:220px;" />
+          <button class="btn btn-primary btn-sm" onclick="addManualToStaging()">＋ 加入待匯入清單</button>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>
+          <span>📋 待匯入持股預覽（已累積 <span id="stagingCount">0</span> 檔，可取消勾選誤判項）</span>
+          <button class="btn btn-sm" onclick="clearHoldingStaging()">清空預覽</button>
+        </h3>
+        <div class="staging-grid" id="holdingStagingGrid">
+          <span style="font-size:12px; color:var(--muted);">尚未辨識或加入任何股票，請上傳截圖或手動輸入代碼。</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('holdingsImportModal')">取消</button>
+        <button class="btn btn-primary" onclick="confirmImportHoldings()">✅ 確認合併匯入持股清單</button>
       </div>
     </div>
   </div>
@@ -931,7 +1096,7 @@
 // ============================================================
 // 1. CONSTANTS, GLOSSARY & 10 INDUSTRY TEMPLATES
 // ============================================================
-const APP_VERSION = "5.1";
+const APP_VERSION = "5.2";
 let chartQuarterCount = 8; // Default 2 years (24 months = 8 quarters)
 
 const GLOSSARY = {
@@ -1436,7 +1601,7 @@ function confirmSaveWatchlist() {
     matrixAction: lastEvalResult.matrixAction,
     note: document.getElementById("watchNoteInput").value.trim()
   });
-  saveWatchlist(list); closeModal("watchNoteModal");
+  saveWatchlist(list); closeModal("watchNoteModal"); if(currentDataset) syncQuickWatchUI(currentDataset.stockId);
   showStatus(`已將 ${currentDataset.stockId} ${currentDataset.stockName} 加入觀察清單！`, "success");
 }
 function removeWatchItem(stockId) { saveWatchlist(getWatchlist().filter(x => x.stockId !== stockId)); }
@@ -1465,6 +1630,7 @@ function renderWatchlistDrawer() {
       <td><strong>${item.matrixAction}</strong></td>
       <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; color:var(--muted);">${item.note || "-"}</td>
       <td>
+        <button class="btn btn-sm btn-green" onclick="moveWatchToHoldings('${item.stockId}','${item.stockName}','${item.industryKey}')" title="標記已買入，轉入我的持股並從觀察清單移除">🛒 已買入</button>
         <button class="btn btn-sm btn-primary" onclick="loadFromWatchlist('${item.stockId}','${item.industryKey}')">檢視</button>
         <button class="btn btn-sm" onclick="removeWatchItem('${item.stockId}')">刪除</button>
       </td>
@@ -2028,6 +2194,7 @@ function renderDashboard(dataset) {
       </div>
     </div>`).join("");
 
+  syncQuickWatchUI(dataset.stockId);
   renderAllCharts(qs, latest, prevYear, indKey, rocT, roc4, rdCardLabel);
   renderCompareTable(T, T1, T2, T4, rocT, roc1, roc2, roc4, rdCardLabel, rdCardGkey);
 }
@@ -2068,8 +2235,8 @@ function renderAllCharts(qs, latest, prevYear, indKey, rocT, roc4, rdLabel) {
 
   charts.revNetChart.setOption({
     tooltip: { trigger: "axis", backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" } },
-    legend: { data: ["單季營收", "稅後淨利", "營收年增率%"], textStyle: { color: legCol }, top: 0 },
-    grid: { left: 48, right: 48, top: 34, bottom: 26 },
+    legend: { type: "scroll", data: ["單季營收", "稅後淨利", "營收年增率%"], textStyle: { color: legCol }, top: 0 },
+    grid: { left: 48, right: 48, top: 46, bottom: 26 },
     xAxis: { type: "category", data: labels, axisLabel: { color: txtCol } },
     yAxis: [
       { type: "value", name: "億元", nameTextStyle: { color: txtCol }, axisLabel: { color: txtCol }, splitLine: { lineStyle: { color: gridLine } } },
@@ -2091,8 +2258,8 @@ function renderAllCharts(qs, latest, prevYear, indKey, rocT, roc4, rdLabel) {
 
   charts.marginChart.setOption({
     tooltip: { trigger: "axis", backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" }, valueFormatter: v => v != null ? v + "%" : "N/A" },
-    legend: { data: ["毛利率", "營業利益率", "稅後淨利率", fourthName], textStyle: { color: legCol }, top: 0 },
-    grid: { left: 46, right: 20, top: 34, bottom: 26 },
+    legend: { type: "scroll", data: ["毛利率", "營業利益率", "稅後淨利率", fourthName], textStyle: { color: legCol }, top: 0 },
+    grid: { left: 46, right: 20, top: 46, bottom: 26 },
     xAxis: { type: "category", data: labels, axisLabel: { color: txtCol } },
     yAxis: { type: "value", axisLabel: { color: txtCol, formatter: "{value}%" }, splitLine: { lineStyle: { color: gridLine } } },
     series: [
@@ -2173,8 +2340,8 @@ function renderAllCharts(qs, latest, prevYear, indKey, rocT, roc4, rdLabel) {
 
   charts.structureChart.setOption({
     tooltip: { trigger: "axis", backgroundColor: "#0f172a", borderColor: "#334155", textStyle: { color: "#f1f5f9" } },
-    legend: { data: ["營業現金流", "自由現金流", "負債比%"], textStyle: { color: legCol }, top: 0 },
-    grid: { left: 48, right: 48, top: 34, bottom: 26 },
+    legend: { type: "scroll", data: ["營業現金流", "自由現金流", "負債比%"], textStyle: { color: legCol }, top: 0 },
+    grid: { left: 48, right: 48, top: 46, bottom: 26 },
     xAxis: { type: "category", data: labels, axisLabel: { color: txtCol } },
     yAxis: [
       { type: "value", name: "億元", nameTextStyle: { color: txtCol }, axisLabel: { color: txtCol }, splitLine: { lineStyle: { color: gridLine } } },
@@ -2236,14 +2403,14 @@ function renderCompareTable(T, T1, T2, T4, rocT, roc1, roc2, roc4, rdLabel, rdGk
 // ============================================================
 // 7. FINMIND API FETCHER (With OpEx + Depreciation + Telecom/Shipping Auto-Detect)
 // ============================================================
-function getStockCache() { try { return JSON.parse(localStorage.getItem("fa_v5_1_stock_cache") || "{}"); } catch { return {}; } }
+function getStockCache() { try { return JSON.parse(localStorage.getItem("fa_v5_2_stock_cache") || "{}"); } catch { return {}; } }
 function saveStockCache(stockId, dataset) {
   const cache = getStockCache();
   cache[stockId] = { ...dataset, cachedAt: new Date().toLocaleDateString("zh-TW") };
-  localStorage.setItem("fa_v5_1_stock_cache", JSON.stringify(cache));
+  localStorage.setItem("fa_v5_2_stock_cache", JSON.stringify(cache));
   updateCacheCountUI();
 }
-function clearStockCache() { localStorage.removeItem("fa_v5_1_stock_cache"); updateCacheCountUI(); showStatus("已清除所有本機財報快取。", "info"); }
+function clearStockCache() { localStorage.removeItem("fa_v5_2_stock_cache"); updateCacheCountUI(); showStatus("已清除所有本機財報快取。", "info"); }
 function updateCacheCountUI() { document.getElementById("cacheCountLabel").textContent = `目前已快取 ${Object.keys(getStockCache()).length} 檔公司`; }
 
 function guessIndustry(stockId, cat) {
@@ -2288,7 +2455,7 @@ async function fetchFromFinMind(stockId, force = false) {
 
   showStatus(`正在向 FinMind API 一次抓取 ${id} 過去 60 個月（5 年）財報與最新股價...`, "info");
   const now = new Date();
-  const finStart = `${now.getFullYear() - 5}-01-01`; // 60 months (5 years) full fetch
+  const finStart = `${now.getFullYear() - 6}-01-01`; // Fetch 6 years so all 20 quarters can be accurately YTD de-accumulated
   const priceStart = new Date(now.getTime() - 21 * 86400000).toISOString().slice(0, 10);
 
   try {
@@ -2342,6 +2509,26 @@ async function fetchFromFinMind(stockId, force = false) {
         capex: toK(pickValue(cf, ["PropertyAndPlantAndEquipment", "取得不動產、廠房及設備"]))
       };
     }).filter(q => q.revenue != null);
+
+    // v5.2 Cash Flow Single-Quarter De-accumulation Engine (FinMind CashFlow is YTD cumulative!)
+    const rawMap = {};
+    quarters.forEach(q => { rawMap[q.quarter] = { ocf: q.ocf, capex: q.capex, depreciation: q.depreciation }; });
+    quarters.forEach(q => {
+      const m = String(q.quarter).match(/^(\d{4})Q(\d)$/);
+      if (!m) return;
+      const yr = m[1], sn = parseInt(m[2], 10);
+      if (sn > 1) {
+        const prev = rawMap[`${yr}Q${sn - 1}`];
+        if (prev) {
+          if (q.ocf != null && prev.ocf != null) q.ocf = q.ocf - prev.ocf;
+          if (q.capex != null && prev.capex != null) q.capex = q.capex - prev.capex;
+          if (q.depreciation != null && prev.depreciation != null) q.depreciation = Math.max(0, q.depreciation - prev.depreciation);
+        } else {
+          // Oldest boundary quarter without prior same-year quarter -> avoid YTD distortion
+          q.ocf = null; q.capex = null; q.depreciation = null;
+        }
+      }
+    });
 
     if (quarters.length < 2) throw new Error(`資料季數不足（僅 ${quarters.length} 季）。`);
 
@@ -2483,10 +2670,555 @@ function exportCurrentCsv() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${currentDataset.stockId}_v5_financials.csv`; a.click();
 }
 
+
+// ============================================================
+// 9. v5.2 NEW MODULES: CHINESE AUTOCOMPLETE, MY HOLDINGS, OCR BATCH IMPORT & AUTO-SYNC
+// ============================================================
+const BUILTIN_TW_STOCKS = [
+  { id: "2330", name: "台積電", cat: "半導體業" }, { id: "2454", name: "聯發科", cat: "半導體業" },
+  { id: "2317", name: "鴻海", cat: "其他電子業" }, { id: "2382", name: "廣達", cat: "電腦及週邊設備業" },
+  { id: "2308", name: "台達電", cat: "電子零組件業" }, { id: "3231", name: "緯創", cat: "電腦及週邊設備業" },
+  { id: "2303", name: "聯電", cat: "半導體業" }, { id: "3711", name: "日月光投控", cat: "半導體業" },
+  { id: "2412", name: "中華電", cat: "通信網路業" }, { id: "3045", name: "台灣大", cat: "通信網路業" },
+  { id: "4904", name: "遠傳", cat: "通信網路業" }, { id: "2603", name: "長榮", cat: "航運業" },
+  { id: "2609", name: "陽明", cat: "航運業" }, { id: "2615", name: "萬海", cat: "航運業" },
+  { id: "2637", name: "慧洋-KY", cat: "航運業" }, { id: "2606", name: "裕民", cat: "航運業" },
+  { id: "2618", name: "長榮航", cat: "航運業" }, { id: "2610", name: "華航", cat: "航運業" },
+  { id: "2881", name: "富邦金", cat: "金融保險業" }, { id: "2882", name: "國泰金", cat: "金融保險業" },
+  { id: "2884", name: "玉山金", cat: "金融保險業" }, { id: "2886", name: "兆豐金", cat: "金融保險業" },
+  { id: "2891", name: "中信金", cat: "金融保險業" }, { id: "2892", name: "第一金", cat: "金融保險業" },
+  { id: "2880", name: "華南金", cat: "金融保險業" }, { id: "2885", name: "元大金", cat: "金融保險業" },
+  { id: "2801", name: "彰銀", cat: "金融保險業" }, { id: "5880", name: "合庫金", cat: "金融保險業" },
+  { id: "2002", name: "中鋼", cat: "鋼鐵工業" }, { id: "1101", name: "台泥", cat: "水泥工業" },
+  { id: "1102", name: "亞泥", cat: "水泥工業" }, { id: "1216", name: "統一", cat: "食品工業" },
+  { id: "2912", name: "統一超", cat: "貿易百貨" }, { id: "5904", name: "寶雅", cat: "貿易百貨" },
+  { id: "5903", name: "全家", cat: "貿易百貨" }, { id: "2753", name: "八方雲集", cat: "觀光餐旅" },
+  { id: "2727", name: "王品", cat: "觀光餐旅" }, { id: "2729", name: "瓦城", cat: "觀光餐旅" },
+  { id: "1301", name: "台塑", cat: "塑膠工業" }, { id: "1303", name: "南亞", cat: "塑膠工業" },
+  { id: "1326", name: "台化", cat: "塑膠工業" }, { id: "6505", name: "台塑化", cat: "油電燃氣業" },
+  { id: "1723", name: "中碳", cat: "化學工業" }, { id: "2357", name: "華碩", cat: "電腦及週邊設備業" },
+  { id: "3008", name: "大立光", cat: "光電業" }, { id: "2379", name: "瑞昱", cat: "半導體業" },
+  { id: "3034", name: "聯詠", cat: "半導體業" }, { id: "2345", name: "智邦", cat: "通信網路業" },
+  { id: "6669", name: "緯穎", cat: "電腦及週邊設備業" }, { id: "3017", name: "奇鋐", cat: "電腦及週邊設備業" },
+  { id: "0050", name: "元大台灣50", cat: "ETF" }, { id: "0056", name: "元大高股息", cat: "ETF" },
+  { id: "00878", name: "國泰永續高股息", cat: "ETF" }, { id: "00888", name: "永豐台灣ESG", cat: "ETF" },
+  { id: "00915", name: "凱基優選高股息30", cat: "ETF" }, { id: "00919", name: "群益台灣精選高息", cat: "ETF" },
+  { id: "00929", name: "復華台灣科技優息", cat: "ETF" }, { id: "00713", name: "元大台灣高息低波", cat: "ETF" }
+];
+
+let twStockDirectory = [...BUILTIN_TW_STOCKS];
+let twStockMap = {};
+function rebuildStockMap() {
+  twStockMap = {};
+  twStockDirectory.forEach(s => { twStockMap[s.id] = s; });
+}
+rebuildStockMap();
+
+async function initTwStockDirectory() {
+  try {
+    const cached = JSON.parse(localStorage.getItem("fa_tw_stock_dir_v1") || "null");
+    if (cached && cached.list && cached.list.length > 500 && (Date.now() - cached.ts) < 7 * 86400000) {
+      twStockDirectory = cached.list;
+      rebuildStockMap();
+      return;
+    }
+    const token = localStorage.getItem("finmind_token") || "";
+    const params = new URLSearchParams({ dataset: "TaiwanStockInfo" });
+    if (token) params.append("token", token);
+    const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?${params.toString()}`);
+    if (!resp.ok) return;
+    const json = await resp.json();
+    if (json.status === 200 && Array.isArray(json.data) && json.data.length > 500) {
+      const seen = new Set();
+      const merged = [];
+      json.data.forEach(r => {
+        const id = String(r.stock_id || "").trim();
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        merged.push({ id, name: String(r.stock_name || "").trim(), cat: String(r.industry_category || "").trim() });
+      });
+      BUILTIN_TW_STOCKS.forEach(b => { if (!seen.has(b.id)) merged.push(b); });
+      twStockDirectory = merged;
+      rebuildStockMap();
+      localStorage.setItem("fa_tw_stock_dir_v1", JSON.stringify({ ts: Date.now(), list: merged }));
+    }
+  } catch {}
+}
+
+function isEtfCode(id) {
+  return /^00\d{3,4}[A-Z]?$/i.test(String(id || "").trim());
+}
+
+// Chinese & Code Autocomplete
+function setupSearchAutocomplete() {
+  const inp = document.getElementById("stockInput");
+  const dd = document.getElementById("acDropdown");
+
+  function renderMatches(q) {
+    const kw = q.trim().toLowerCase();
+    if (!kw) { dd.classList.remove("open"); return; }
+    const matches = twStockDirectory.filter(s =>
+      s.id.toLowerCase().startsWith(kw) || s.name.toLowerCase().includes(kw)
+    ).slice(0, 10);
+    if (!matches.length) { dd.classList.remove("open"); return; }
+    dd.innerHTML = matches.map(s => `
+      <div class="ac-item" onmousedown="selectAutocompleteStock('${s.id}')">
+        <span><strong>${s.id}</strong> ${s.name}</span>
+        <span class="ac-cat">${s.cat || ""}</span>
+      </div>`).join("");
+    dd.classList.add("open");
+  }
+
+  inp.addEventListener("input", e => renderMatches(e.target.value));
+  inp.addEventListener("focus", e => { if (e.target.value.trim()) renderMatches(e.target.value); });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".search-ac-wrap")) dd.classList.remove("open");
+  });
+}
+
+function resolveStockInputToId(raw) {
+  const kw = String(raw || "").trim();
+  if (!kw) return "";
+  if (twStockMap[kw]) return kw;
+  if (/^[0-9A-Za-z]{4,6}$/.test(kw)) return kw.toUpperCase();
+  const hit = twStockDirectory.find(s => s.name === kw) || twStockDirectory.find(s => s.name.includes(kw));
+  return hit ? hit.id : kw;
+}
+
+function selectAutocompleteStock(stockId) {
+  document.getElementById("stockInput").value = stockId;
+  document.getElementById("acDropdown").classList.remove("open");
+  if (isEtfCode(stockId)) {
+    showStatus(`${stockId} ${twStockMap[stockId]?.name || ""} 屬於 ETF 標的，無企業四大財務報表，建議收錄於「我的持股清單」追蹤即可。`, "info");
+    return;
+  }
+  fetchFromFinMind(stockId);
+}
+
+// Quick Watchlist Checkbox in Hero Section
+function syncQuickWatchUI(stockId) {
+  const chk = document.getElementById("quickWatchCheck");
+  const lbl = document.getElementById("quickWatchLabel");
+  const txt = document.getElementById("quickWatchText");
+  if (!chk || !lbl || !txt) return;
+
+  const inHoldings = getHoldings().some(h => h.stockId === stockId);
+  const inWatch = getWatchlist().some(w => w.stockId === stockId);
+
+  if (inHoldings) {
+    chk.checked = true;
+    chk.disabled = true;
+    lbl.classList.add("in-holdings");
+    txt.textContent = "✅ 已在我的持股中";
+  } else {
+    chk.disabled = false;
+    chk.checked = inWatch;
+    lbl.classList.remove("in-holdings");
+    txt.textContent = inWatch ? "⭐ 已納入觀察清單" : "追蹤至觀察清單";
+  }
+}
+
+function toggleQuickWatch(checked) {
+  if (!currentDataset || !lastEvalResult) return;
+  const sid = currentDataset.stockId;
+  if (getHoldings().some(h => h.stockId === sid)) {
+    syncQuickWatchUI(sid);
+    return;
+  }
+  if (checked) {
+    openWatchNoteModal();
+    // If user cancels modal, checkbox will re-sync on close
+  } else {
+    removeWatchItem(sid);
+    syncQuickWatchUI(sid);
+    showStatus(`已將 ${sid} ${currentDataset.stockName} 移出「我的觀察清單」。`, "info");
+  }
+}
+
+// ============================================================
+// MY HOLDINGS PORTFOLIO + WATCHLIST AUTO-DEDUP + BATCH OCR
+// ============================================================
+function getHoldings() { try { return JSON.parse(localStorage.getItem("fa_v5_2_holdings") || "[]"); } catch { return []; } }
+function saveHoldings(list) { localStorage.setItem("fa_v5_2_holdings", JSON.stringify(list)); renderHoldingsDrawer(); if (currentDataset) syncQuickWatchUI(currentDataset.stockId); }
+function toggleHoldingsDrawer() { document.getElementById("holdingsDrawer").classList.toggle("open"); }
+
+function autoRemoveBoughtFromWatchlist(addedIds) {
+  const idSet = new Set(addedIds);
+  const wl = getWatchlist();
+  const removed = wl.filter(w => idSet.has(w.stockId));
+  if (removed.length > 0) {
+    saveWatchlist(wl.filter(w => !idSet.has(w.stockId)));
+    return removed.map(r => `${r.stockId} ${r.stockName}`);
+  }
+  return [];
+}
+
+function moveWatchToHoldings(stockId, stockName, industryKey) {
+  const holdings = getHoldings();
+  if (!holdings.some(h => h.stockId === stockId)) {
+    holdings.unshift({
+      stockId,
+      stockName: stockName || twStockMap[stockId]?.name || `台股 ${stockId}`,
+      industryKey: industryKey || guessIndustry(stockId, twStockMap[stockId]?.cat),
+      isEtf: isEtfCode(stockId),
+      lastScan: null
+    });
+    saveHoldings(holdings);
+  }
+  const removed = autoRemoveBoughtFromWatchlist([stockId]);
+  showStatus(`已將 ${stockId} ${stockName} 轉入「💼 我的持股清單」${removed.length ? "，並自動從「我的觀察清單」移除！" : "！"}`, "success");
+}
+
+function removeHoldingItem(stockId) {
+  saveHoldings(getHoldings().filter(h => h.stockId !== stockId));
+}
+
+function loadFromHoldings(stockId, industryKey) {
+  if (isEtfCode(stockId)) {
+    showStatus(`${stockId} 為 ETF 部位，無企業四大財報可供評分。`, "info");
+    return;
+  }
+  document.getElementById("holdingsDrawer").classList.remove("open");
+  document.getElementById("stockInput").value = stockId;
+  activeConfig.companyIndustries[stockId] = industryKey;
+  fetchFromFinMind(stockId);
+}
+
+function renderHoldingsDrawer() {
+  const list = getHoldings();
+  document.getElementById("holdingsCountBadge").textContent = list.length;
+  const tbody = document.getElementById("holdingsTbody");
+  if (!tbody) return;
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">尚無持股紀錄。點擊上方「📸 分批上傳截圖／新增持股」即可匯入您的集保或券商庫存，並一鍵掃描財務紅燈警示！</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(h => {
+    if (h.isEtf || isEtfCode(h.stockId)) {
+      return `
+        <tr>
+          <td><strong>${h.stockId} ${h.stockName}</strong></td>
+          <td><span style="color:var(--muted);">ETF 部位</span></td>
+          <td>-</td><td>-</td>
+          <td><span class="light-dot dot-gray"></span>免企業財報健檢</td>
+          <td>-</td>
+          <td style="color:var(--muted);">ETF（略過財報警示）</td>
+          <td><button class="btn btn-sm" onclick="removeHoldingItem('${h.stockId}')">刪除</button></td>
+        </tr>`;
+    }
+    const sc = h.lastScan;
+    let lightHtml = `<span class="light-dot dot-gray"></span>尚未掃描`;
+    let alertHtml = `<span style="color:var(--muted);">請按一鍵掃描</span>`;
+    if (sc) {
+      const dotCls = sc.rowIdx === 0 ? "dot-green" : sc.rowIdx === 1 ? "dot-blue" : sc.rowIdx === 2 ? "dot-amber" : "dot-red";
+      lightHtml = `<span class="light-dot ${dotCls}"></span><strong>${sc.score} 分</strong> (${sc.healthLabel})`;
+      if (sc.redCount > 0) {
+        alertHtml = `<span style="color:var(--red); font-weight:700;" title="${sc.alertSummary}">🚨 ${sc.redCount} 項紅燈警示</span>`;
+      } else if (sc.amberCount > 0) {
+        alertHtml = `<span style="color:var(--amber); font-weight:700;" title="${sc.alertSummary}">⚠️ ${sc.amberCount} 項留意</span>`;
+      } else {
+        alertHtml = `<span style="color:var(--green); font-weight:700;">✅ 無財務異常</span>`;
+      }
+    }
+    const indName = INDUSTRY_META[h.industryKey]?.name || "自動歸類";
+    return `
+      <tr>
+        <td><strong>${h.stockId} ${h.stockName}</strong></td>
+        <td>${indName}</td>
+        <td>${sc ? sc.rocQuarter : "-"}</td>
+        <td>${sc && sc.price != null ? sc.price.toLocaleString() : "-"}</td>
+        <td>${lightHtml}</td>
+        <td><strong>${sc ? sc.matrixAction : "-"}</strong></td>
+        <td>${alertHtml}</td>
+        <td>
+          <button class="btn btn-sm btn-primary" onclick="loadFromHoldings('${h.stockId}','${h.industryKey}')">詳細分析</button>
+          <button class="btn btn-sm" onclick="removeHoldingItem('${h.stockId}')">刪除</button>
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+// Staging & Batch OCR Screenshot Import
+let holdingStagingMap = {}; // { "2330": { id, name, cat, checked } }
+
+function openHoldingsImportModal() {
+  holdingStagingMap = {};
+  document.getElementById("ocrStatusMsg").style.display = "none";
+  document.getElementById("manualHoldingInput").value = "";
+  renderHoldingStaging();
+  openModal("holdingsImportModal");
+}
+
+function clearHoldingStaging() {
+  holdingStagingMap = {};
+  renderHoldingStaging();
+}
+
+function renderHoldingStaging() {
+  const keys = Object.keys(holdingStagingMap);
+  document.getElementById("stagingCount").textContent = keys.length;
+  const grid = document.getElementById("holdingStagingGrid");
+  if (!keys.length) {
+    grid.innerHTML = `<span style="font-size:12px; color:var(--muted);">尚未辨識或加入任何股票，請上傳截圖或手動輸入代碼。</span>`;
+    return;
+  }
+  grid.innerHTML = keys.map(id => {
+    const s = holdingStagingMap[id];
+    return `
+      <label class="staging-chip">
+        <input type="checkbox" ${s.checked ? "checked" : ""} onchange="holdingStagingMap['${id}'].checked = this.checked" />
+        <span><strong>${s.id}</strong> ${s.name}</span>
+        <span style="font-size:11px; color:var(--muted);">${isEtfCode(s.id) ? "ETF" : (INDUSTRY_META[guessIndustry(s.id, s.cat)]?.name || "")}</span>
+      </label>`;
+  }).join("");
+}
+
+async function handleOcrScreenshots(evt) {
+  const files = Array.from(evt.target.files || []);
+  if (!files.length) return;
+  const statusEl = document.getElementById("ocrStatusMsg");
+  statusEl.style.display = "block";
+
+  if (typeof Tesseract === "undefined") {
+    statusEl.textContent = "OCR 引擎仍在載入中，請稍候 3 秒重試，或先使用下方「方式二」手動輸入代碼。";
+    return;
+  }
+
+  let newlyFound = 0;
+  for (let i = 0; i < files.length; i++) {
+    statusEl.textContent = `🔍 正在本機私密辨識第 ${i + 1} / ${files.length} 張截圖（${files[i].name}）...`;
+    try {
+      const result = await Tesseract.recognize(files[i], "eng");
+      const text = (result?.data?.text || "").replace(/,/g, "");
+      const tokens = text.match(/\b(00\d{3,4}[A-Z]?|[1-9]\d{3})\b/g) || [];
+      tokens.forEach(tok => {
+        const code = tok.toUpperCase();
+        // Validate against official TW stock directory so share counts/prices like "1000" or "2026" are filtered out!
+        if (twStockMap[code] && !holdingStagingMap[code]) {
+          holdingStagingMap[code] = { ...twStockMap[code], checked: true };
+          newlyFound++;
+        }
+      });
+    } catch (err) {
+      statusEl.textContent = `⚠️ 第 ${i + 1} 張辨識發生錯誤：${err.message}`;
+    }
+  }
+  evt.target.value = ""; // Allow uploading another batch right away
+  renderHoldingStaging();
+  statusEl.textContent = newlyFound > 0
+    ? `✅ 本批截圖辨識完成，新抓出 ${newlyFound} 檔有效台股！您可繼續點上方框框「分批上傳下一張截圖」，或直接按確認匯入。`
+    : `⚠️ 本批未比對到新的有效台股代碼（請確認截圖文字清晰，或使用下方「方式二」直接補輸入代碼）。`;
+}
+
+function addManualToStaging() {
+  const raw = document.getElementById("manualHoldingInput").value.trim();
+  if (!raw) return;
+  const parts = raw.split(/[\s,，、;；]+/).filter(Boolean);
+  let added = 0;
+  parts.forEach(p => {
+    const id = resolveStockInputToId(p);
+    if (!id) return;
+    const info = twStockMap[id] || { id, name: `台股 ${id}`, cat: "" };
+    if (!holdingStagingMap[id]) {
+      holdingStagingMap[id] = { ...info, checked: true };
+      added++;
+    }
+  });
+  document.getElementById("manualHoldingInput").value = "";
+  renderHoldingStaging();
+  if (added === 0) showStatus("未找到新的代碼可加入，請確認輸入格式。", "info");
+}
+
+function confirmImportHoldings() {
+  const selected = Object.values(holdingStagingMap).filter(s => s.checked);
+  if (!selected.length) return alert("請至少勾選一檔股票進行匯入！");
+  const holdings = getHoldings();
+  const existingIds = new Set(holdings.map(h => h.stockId));
+  const addedIds = [];
+
+  selected.forEach(s => {
+    if (!existingIds.has(s.id)) {
+      holdings.push({
+        stockId: s.id,
+        stockName: s.name || `台股 ${s.id}`,
+        industryKey: guessIndustry(s.id, s.cat),
+        isEtf: isEtfCode(s.id),
+        lastScan: null
+      });
+      existingIds.add(s.id);
+    }
+    addedIds.push(s.id);
+  });
+
+  saveHoldings(holdings);
+  const removedFromWatch = autoRemoveBoughtFromWatchlist(addedIds);
+  closeModal("holdingsImportModal");
+  document.getElementById("holdingsDrawer").classList.add("open");
+
+  let msg = `✅ 成功匯入／更新持股清單（目前共 ${holdings.length} 檔）！`;
+  if (removedFromWatch.length) {
+    msg += ` 已自動從「我的觀察清單」移除已買入個股：${removedFromWatch.join("、")}。`;
+  }
+  showStatus(msg, "success");
+}
+
+// One-Click Batch Scan for All Holdings
+async function fetchDatasetForScan(stockId) {
+  const cache = getStockCache();
+  if (cache[stockId]) return cache[stockId];
+  const now = new Date();
+  const finStart = `${now.getFullYear() - 6}-01-01`;
+  const priceStart = new Date(now.getTime() - 21 * 86400000).toISOString().slice(0, 10);
+
+  const [infoData, isData, bsData, cfData, priceData, perData] = await Promise.all([
+    finmindQuery("TaiwanStockInfo", stockId, finStart).catch(() => []),
+    finmindQuery("TaiwanStockFinancialStatements", stockId, finStart),
+    finmindQuery("TaiwanStockBalanceSheet", stockId, finStart),
+    finmindQuery("TaiwanStockCashFlowsStatement", stockId, finStart),
+    finmindQuery("TaiwanStockPrice", stockId, priceStart).catch(() => []),
+    finmindQuery("TaiwanStockPER", stockId, priceStart).catch(() => [])
+  ]);
+  if (!isData.length) throw new Error("查無損益表");
+
+  const byQ = {};
+  const ingest = (rows, b) => rows.forEach(r => {
+    const q = dateToQuarter(r.date);
+    if (!byQ[q]) byQ[q] = { is: {}, bs: {}, cf: {} };
+    byQ[q][b][r.type] = r.value;
+    if (r.origin_name) byQ[q][b][r.origin_name] = r.value;
+  });
+  ingest(isData, "is"); ingest(bsData, "bs"); ingest(cfData, "cf");
+
+  const toK = v => v != null ? v / 1000 : null;
+  const quarters = Object.keys(byQ).sort().map(q => {
+    const { is, bs, cf } = byQ[q];
+    const dep = pickValue(cf, ["Depreciation", "折舊費用"]) || 0;
+    const amort = pickValue(cf, ["AmortizationExpense", "攤銷費用"]) || 0;
+    return {
+      quarter: q,
+      revenue: toK(pickValue(is, ["Revenue", "營業收入合計", "營業收入淨額"])),
+      cogs: toK(pickValue(is, ["CostOfGoodsSold", "營業成本合計", "營業成本"])),
+      grossProfit: toK(pickValue(is, ["GrossProfit", "營業毛利（毛損）", "營業毛利（毛損）淨額"])),
+      opex: toK(pickValue(is, ["OperatingExpenses", "營業費用合計", "營業費用"])),
+      rdExpense: toK(pickValue(is, ["ResearchAndDevelopmentExpenses", "研究發展費用"])),
+      operatingIncome: toK(pickValue(is, ["OperatingIncome", "營業利益（損失）", "營業淨利"])),
+      depreciation: (dep + amort) > 0 ? toK(dep + amort) : null,
+      netIncome: toK(pickValue(is, ["EquityAttributableToOwnersOfParent", "IncomeAfterTaxes", "本期淨利（淨損）"])),
+      eps: pickValue(is, ["EPS", "基本每股盈餘（元）"]),
+      cash: toK(pickValue(bs, ["CashAndCashEquivalents", "現金及約當現金"])),
+      totalAssets: toK(pickValue(bs, ["TotalAssets", "Assets", "資產總計", "資產總額", "資產合計"])),
+      totalLiabilities: toK(pickValue(bs, ["TotalLiabilities", "Liabilities", "負債總計", "負債總額", "負債合計"])),
+      equity: toK(pickValue(bs, ["Equity", "TotalEquity", "權益總計", "權益總額", "權益合計", "EquityAttributableToOwnersOfParent", "歸屬於母公司業主之權益合計"])),
+      currentAssets: toK(pickValue(bs, ["CurrentAssets", "流動資產合計", "流動資產"])),
+      nonCurrentAssets: toK(pickValue(bs, ["NoncurrentAssets", "NonCurrentAssets", "非流動資產合計", "非流動資產"])),
+      currentLiabilities: toK(pickValue(bs, ["CurrentLiabilities", "流動負債合計", "流動負債"])),
+      nonCurrentLiabilities: toK(pickValue(bs, ["NoncurrentLiabilities", "NonCurrentLiabilities", "非流動負債合計", "非流動負債"])),
+      inventory: toK(pickValue(bs, ["Inventories", "存貨"])),
+      receivables: toK(pickValue(bs, ["AccountsAndNotesReceivableNet", "AccountsReceivableNet", "應收帳款淨額"])),
+      payables: toK(pickValue(bs, ["AccountsPayable", "應付帳款"])),
+      ocf: toK(pickValue(cf, ["CashFlowsFromOperatingActivities", "營業活動之淨現金流入（流出）"])),
+      capex: toK(pickValue(cf, ["PropertyAndPlantAndEquipment", "取得不動產、廠房及設備"]))
+    };
+  }).filter(q => q.revenue != null);
+
+  const rawMap = {};
+  quarters.forEach(q => { rawMap[q.quarter] = { ocf: q.ocf, capex: q.capex, depreciation: q.depreciation }; });
+  quarters.forEach(q => {
+    const m = String(q.quarter).match(/^(\d{4})Q(\d)$/);
+    if (!m) return;
+    const yr = m[1], sn = parseInt(m[2], 10);
+    if (sn > 1) {
+      const prev = rawMap[`${yr}Q${sn - 1}`];
+      if (prev) {
+        if (q.ocf != null && prev.ocf != null) q.ocf = q.ocf - prev.ocf;
+        if (q.capex != null && prev.capex != null) q.capex = q.capex - prev.capex;
+        if (q.depreciation != null && prev.depreciation != null) q.depreciation = Math.max(0, q.depreciation - prev.depreciation);
+      } else { q.ocf = null; q.capex = null; q.depreciation = null; }
+    }
+  });
+
+  const lastPriceRow = priceData.length ? priceData[priceData.length - 1] : null;
+  const lastPerRow = perData.length ? perData[perData.length - 1] : null;
+  const meta = infoData[0] || {};
+  const autoInd = activeConfig.companyIndustries[stockId] || guessIndustry(stockId, meta.industry_category);
+  const ds = {
+    stockId, stockName: meta.stock_name || twStockMap[stockId]?.name || `台股 ${stockId}`,
+    defaultIndustry: autoInd,
+    latestPrice: lastPriceRow ? Number(lastPriceRow.close) : null,
+    priceDate: lastPriceRow ? lastPriceRow.date : "",
+    officialPB: lastPerRow ? Number(lastPerRow.PBR) : null,
+    dividendYield: lastPerRow ? Number(lastPerRow.dividend_yield) : null,
+    source: `FinMind API 5年期（已快取，共 ${Math.min(quarters.length, 20)} 季）`,
+    isCached: true, quarters: quarters.slice(-20)
+  };
+  saveStockCache(stockId, ds);
+  return ds;
+}
+
+async function scanAllHoldings() {
+  const holdings = getHoldings();
+  const targets = holdings.filter(h => !h.isEtf && !isEtfCode(h.stockId));
+  if (!targets.length) return showStatus("持股清單中沒有可健檢的個股（請先匯入個股）。", "info");
+
+  const btn = document.getElementById("scanHoldingsBtn");
+  const progWrap = document.getElementById("holdingsScanProgress");
+  const progText = document.getElementById("scanProgressText");
+  const progPct = document.getElementById("scanProgressPct");
+  const barFill = document.getElementById("scanBarFill");
+
+  btn.disabled = true;
+  progWrap.classList.add("show");
+  let alertStocks = 0;
+
+  for (let i = 0; i < targets.length; i++) {
+    const h = targets[i];
+    const pct = Math.round(((i) / targets.length) * 100);
+    progText.textContent = `正在健檢 (${i + 1}/${targets.length})：${h.stockId} ${h.stockName}...`;
+    progPct.textContent = `${pct}%`;
+    barFill.style.width = `${pct}%`;
+
+    try {
+      const ds = await fetchDatasetForScan(h.stockId);
+      const indKey = activeConfig.companyIndustries[h.stockId] || h.industryKey || ds.defaultIndustry;
+      h.industryKey = indKey;
+      h.stockName = ds.stockName || h.stockName;
+      const ev = evaluateDataset(ds, indKey);
+      const redFlags = ev.flags.filter(f => f.level === "red");
+      const amberFlags = ev.flags.filter(f => f.level === "amber");
+      if (redFlags.length > 0) alertStocks++;
+      h.lastScan = {
+        score: ev.latest.baseTotal,
+        rowIdx: ev.healthGrade.rowIdx,
+        healthLabel: ev.healthGrade.label,
+        matrixAction: ev.matrixAction,
+        rocQuarter: toRocQuarter(ev.T.quarter),
+        price: ds.latestPrice,
+        redCount: redFlags.length,
+        amberCount: amberFlags.length,
+        alertSummary: [...redFlags, ...amberFlags].map(f => f.text).join(" | ")
+      };
+      saveHoldings(holdings);
+    } catch (err) {
+      h.lastScan = { score: "-", rowIdx: 3, healthLabel: "抓取失敗", matrixAction: "-", rocQuarter: "-", price: null, redCount: 0, amberCount: 1, alertSummary: err.message };
+      saveHoldings(holdings);
+    }
+    await new Promise(r => setTimeout(r, 320));
+  }
+
+  progText.textContent = `✅ 掃描完成！共健檢 ${targets.length} 檔個股，其中 ${alertStocks} 檔出現紅燈財務警示。`;
+  progPct.textContent = "100%";
+  barFill.style.width = "100%";
+  btn.disabled = false;
+  showStatus(`持股健檢完成：共 ${targets.length} 檔個股，${alertStocks > 0 ? `發現 ${alertStocks} 檔有紅燈警示，請檢視上方清單！` : "全數無紅燈異常！"}`, alertStocks > 0 ? "error" : "success");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initCharts();
   const savedFs = localStorage.getItem('fa_font_scale'); if (savedFs) setFontScale(Number(savedFs));
   renderWatchlistDrawer();
+  renderHoldingsDrawer();
+  setupSearchAutocomplete();
+  initTwStockDirectory();
   updateLockButtonUI();
   updateCacheCountUI();
   try {
@@ -2495,14 +3227,14 @@ document.addEventListener("DOMContentLoaded", () => {
   } catch {}
   document.getElementById("tokenInput").value = localStorage.getItem("finmind_token") || "";
 
-  document.getElementById("fetchBtn").addEventListener("click", () => fetchFromFinMind(document.getElementById("stockInput").value));
-  document.getElementById("stockInput").addEventListener("keydown", e => { if (e.key === "Enter") fetchFromFinMind(e.target.value); });
+  document.getElementById("fetchBtn").addEventListener("click", () => selectAutocompleteStock(resolveStockInputToId(document.getElementById("stockInput").value)));
+  document.getElementById("stockInput").addEventListener("keydown", e => { if (e.key === "Enter") selectAutocompleteStock(resolveStockInputToId(e.target.value)); });
   document.getElementById("industrySelect").addEventListener("change", e => {
     if (currentDataset) { activeConfig.companyIndustries[currentDataset.stockId] = e.target.value; renderDashboard(currentDataset); }
   });
   document.getElementById("ownerLockBtn").addEventListener("click", openOwnerModal);
   document.getElementById("ownerPassInput").addEventListener("keydown", e => { if (e.key === "Enter") submitOwnerAuth(); });
-  document.getElementById("addWatchBtn").addEventListener("click", openWatchNoteModal);
+  document.getElementById("toggleHoldingsDrawerBtn").addEventListener("click", toggleHoldingsDrawer);
   document.getElementById("toggleWatchDrawerBtn").addEventListener("click", toggleWatchDrawer);
   document.getElementById("tokenModalBtn").addEventListener("click", () => { updateCacheCountUI(); openModal("tokenModal"); });
   document.getElementById("importModalBtn").addEventListener("click", () => openModal("importModal"));
