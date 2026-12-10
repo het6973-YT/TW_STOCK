@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>財報轉折與估值矩陣決策系統 v5.3</title>
+  <title>財報轉折與估值矩陣決策系統 v5.4</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <style>
@@ -52,7 +52,7 @@
     body.print-mode .quick-strip,
     body.print-mode .sprite-bar,
     body.print-mode .watchlist-drawer,
-    body.print-mode .holdings-drawer,
+    body.print-mode .main-nav-tabs,
     body.print-mode .fin-reg-bar,
     body.print-mode .rd-override-bar,
     body.print-mode .status-bar,
@@ -461,6 +461,44 @@
     }
     .staging-chip input { accent-color: var(--accent); }
 
+
+    /* v5.4 Main Page Navigation Tabs & Dedicated Pages */
+    .main-nav-tabs {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .main-tab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 9px 16px; border-radius: 10px; font-size: calc(13.5px * var(--fs)); font-weight: 700;
+      cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .main-tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .main-tab-btn.active {
+      background: linear-gradient(135deg, rgba(2,132,199,0.28), rgba(37,99,235,0.28));
+      border-color: var(--accent); color: #ffffff; box-shadow: 0 0 14px rgba(56,189,248,0.22);
+    }
+    .main-page { display: none; }
+    .main-page.active { display: block; }
+
+    .portfolio-summary-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    .p-stat-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px;
+    }
+    .p-stat-label { font-size: calc(11.5px * var(--fs)); color: var(--muted); }
+    .p-stat-val { font-size: calc(20px * var(--fs)); font-weight: 800; margin-top: 2px; }
+    .clickable-stock-link {
+      color: var(--accent); font-weight: 800; cursor: pointer; text-decoration: none;
+      border-bottom: 1px dashed rgba(56,189,248,0.5); transition: 0.15s;
+    }
+    .clickable-stock-link:hover { color: #7dd3fc; border-bottom-color: #7dd3fc; }
+    .match-badge {
+      font-size: 10.5px; padding: 1px 6px; border-radius: 5px;
+      background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35);
+    }
+    @media (max-width: 760px) { .portfolio-summary-grid { grid-template-columns: repeat(2, 1fr); } }
+
     @media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .charts-grid-3 { grid-template-columns: 1fr; } }
     @media (max-width: 860px) {
       .hero-grid, .charts-grid-2, .dim-grid, .threshold-grid { grid-template-columns: 1fr; }
@@ -486,7 +524,7 @@
       <div class="sprite-left">
         <div class="sprite-avatar" title="財報小精靈">🧙‍♂️</div>
         <div class="sprite-msg" id="spriteMsg">
-          <strong>財報小精靈 v5.3 導覽：</strong>截圖匯入全面改採<strong>繁體中文股名 OCR 辨識 → 自動轉代碼</strong>（無代碼券商截圖也能辨識，並內建影像強化與錯字容錯）！
+          <strong>財報小精靈 v5.4 導覽：</strong>「💼 我的持股」與「⭐ 觀察清單」已升級為<strong>獨立分頁</strong>（免下拉、點選個股秒回分析主頁），並修復<strong>彰銀等純銀行股</strong>掃描與大幅強化<strong>集保代碼＋股名雙模 OCR</strong>！
         </div>
       </div>
       <div class="sprite-steps">
@@ -502,11 +540,11 @@
     <!-- Topbar -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-icon">FA5.3</div>
+        <div class="brand-icon">FA5.4</div>
         <div>
           <h1>
             財報轉折與估值矩陣決策系統
-            <span class="ver-badge" onclick="openModal('changelogModal')" title="檢視本次改版重點">✨ v5.3 更新重點</span>
+            <span class="ver-badge" onclick="openModal('changelogModal')" title="檢視本次改版重點">✨ v5.4 更新重點</span>
           </h1>
           <p>10 大產業本質模型（含電信／航運）｜ 基本面 × 專屬估值軸 ｜ 民國季別白話呈現</p>
         </div>
@@ -534,8 +572,6 @@
             <option value="shipping">10. 航運業（P/B淨值比防高峰陷阱）</option>
           </select>
         </div>
-        <button class="btn btn-primary" id="toggleHoldingsDrawerBtn">💼 我的持股 (<span id="holdingsCountBadge">0</span>)</button>
-        <button class="btn" id="toggleWatchDrawerBtn">⭐ 觀察清單 (<span id="watchCountBadge">0</span>)</button>
         <button class="btn btn-green" onclick="exportPdfReport()">📄 匯出 PDF</button>
         <button class="btn btn-lock" id="ownerLockBtn">🔒 參數與級距（已上鎖）</button>
         <div class="font-ctrl no-print" title="調整介面字體大小">
@@ -547,6 +583,30 @@
         <button class="btn" id="tokenModalBtn">⚙️ API</button>
       </div>
     </header>
+
+    <!-- Main View Navigation Tabs (Independent Pages: Analysis vs Holdings vs Watchlist) -->
+    <nav class="main-nav-tabs no-print" id="mainNavTabs">
+      <button class="main-tab-btn active" data-page="pageAnalysis" onclick="switchMainPage('pageAnalysis')">
+        📊 個股財報與估值分析
+      </button>
+      <button class="main-tab-btn" data-page="pageHoldings" onclick="switchMainPage('pageHoldings')">
+        💼 我的持股健檢中心 (<span id="holdingsCountBadge">0</span>)
+      </button>
+      <button class="main-tab-btn" data-page="pageWatchlist" onclick="switchMainPage('pageWatchlist')">
+        ⭐ 我的觀察清單 (<span id="watchCountBadge">0</span>)
+      </button>
+    </nav>
+
+    <!-- Status Banner (Shared across tabs) -->
+    <div class="status-bar" id="statusBar">
+      <span id="statusText"></span>
+      <button class="btn btn-sm" onclick="hideStatus()">關閉</button>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- PAGE 1: INDIVIDUAL STOCK FINANCIAL & VALUATION ANALYSIS  -->
+    <!-- ======================================================== -->
+    <div class="main-page active" id="pageAnalysis">
 
     <!-- Quick Demo Strip -->
     <div class="quick-strip">
@@ -563,68 +623,7 @@
       </div>
     </div>
 
-    <!-- My Holdings Portfolio Drawer (With Screenshot Batch Import & One-Click Health Scan) -->
-    <section class="holdings-drawer" id="holdingsDrawer">
-      <div class="card-title">
-        <span>💼 我的持股清單（一鍵體質評分、燈號與財務紅燈警示）</span>
-        <div style="display:flex; gap:7px; flex-wrap:wrap;">
-          <button class="btn btn-amber btn-sm" onclick="openHoldingsImportModal()">📸 分批上傳截圖／新增持股</button>
-          <button class="btn btn-primary btn-sm" id="scanHoldingsBtn" onclick="scanAllHoldings()">⚡ 一鍵掃描全部持股警示</button>
-          <button class="btn btn-sm" onclick="toggleHoldingsDrawer()">收合清單</button>
-        </div>
-      </div>
 
-      <div class="scan-progress-wrap" id="holdingsScanProgress">
-        <div style="display:flex; justify-content:space-between; font-size:12px;">
-          <span id="scanProgressText">準備掃描...</span>
-          <strong id="scanProgressPct">0%</strong>
-        </div>
-        <div class="scan-bar-bg"><div class="scan-bar-fill" id="scanBarFill"></div></div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>股票代碼與名稱</th>
-              <th>產業別</th>
-              <th>最新季</th>
-              <th>最新股價</th>
-              <th>體質分數與燈號</th>
-              <th>二維矩陣建議</th>
-              <th>財務警示狀態</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="holdingsTbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Watchlist Drawer -->
-    <section class="watchlist-drawer" id="watchlistDrawer">
-      <div class="card-title">
-        <span>⭐ 我的精選觀察清單（橫向比較財報體質與估值矩陣）</span>
-        <button class="btn btn-sm" onclick="toggleWatchDrawer()">收合清單</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>股票代碼與名稱</th><th>產業別</th><th>最新季</th><th>最新股價</th>
-              <th>核心估值指標</th><th>財報體質分數</th><th>估值位階</th><th>二維矩陣建議</th><th>我的筆記</th><th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="watchlistTbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Status Banner -->
-    <div class="status-bar" id="statusBar">
-      <span id="statusText"></span>
-      <button class="btn btn-sm" onclick="hideStatus()">關閉</button>
-    </div>
 
     <!-- Route A: R&D Expense StatementDog One-Click Lookup + Override Bar (Shown when Semiconductor/Biotech lacks R&D) -->
     <section class="rd-override-bar" id="rdOverrideBar">
@@ -831,6 +830,95 @@
       </div>
     </section>
 
+    </div><!-- END PAGE 1: #pageAnalysis -->
+
+    <!-- ======================================================== -->
+    <!-- PAGE 2: DEDICATED MY HOLDINGS PORTFOLIO & HEALTH SCAN    -->
+    <!-- ======================================================== -->
+    <div class="main-page" id="pageHoldings">
+      <div class="card">
+        <div class="card-title">
+          <div>
+            <span style="font-size:calc(16px * var(--fs));">💼 我的持股清單與財務紅燈健檢中心</span>
+            <span class="card-subtitle" style="display:block; margin-top:2px;">點擊任一股票名稱或「🔍 進入財報分析」，即可立即跳轉回個股分析主頁檢視完整圖表</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-amber" onclick="openHoldingsImportModal()">📸 分批上傳截圖／新增持股</button>
+            <button class="btn btn-primary" id="scanHoldingsBtn" onclick="scanAllHoldings()">⚡ 一鍵掃描全部持股警示</button>
+            <button class="btn" onclick="exportHoldingsCsv()">⬇️ 匯出持股清單</button>
+          </div>
+        </div>
+
+        <!-- Portfolio Summary Cards -->
+        <div class="portfolio-summary-grid" id="holdingsSummaryGrid">
+          <div class="p-stat-card"><div class="p-stat-label">總持股檔數</div><div class="p-stat-val" id="pStatTotal">0 檔</div></div>
+          <div class="p-stat-card"><div class="p-stat-label">可健檢個股 / ETF</div><div class="p-stat-val" id="pStatBreakdown">0 / 0</div></div>
+          <div class="p-stat-card"><div class="p-stat-label">體質優良／普通（綠藍燈）</div><div class="p-stat-val" style="color:var(--green);" id="pStatHealthy">0 檔</div></div>
+          <div class="p-stat-card"><div class="p-stat-label">🚨 紅燈財務警示檔數</div><div class="p-stat-val" style="color:var(--red);" id="pStatAlerts">0 檔</div></div>
+        </div>
+
+        <!-- Filter Pills -->
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">
+          <span style="font-size:12px; color:var(--muted); font-weight:600;">檢視篩選：</span>
+          <button class="range-pill active" data-hfilter="all" onclick="setHoldingsFilter('all', this)">全部持股</button>
+          <button class="range-pill" data-hfilter="red" onclick="setHoldingsFilter('red', this)">🚨 僅看紅燈警示</button>
+          <button class="range-pill" data-hfilter="warn" onclick="setHoldingsFilter('warn', this)">⚠️ 紅燈＋留意事項</button>
+          <button class="range-pill" data-hfilter="stock" onclick="setHoldingsFilter('stock', this)">僅看個股（排除ETF）</button>
+        </div>
+
+        <div class="scan-progress-wrap" id="holdingsScanProgress">
+          <div style="display:flex; justify-content:space-between; font-size:12.5px;">
+            <span id="scanProgressText">準備掃描...</span>
+            <strong id="scanProgressPct">0%</strong>
+          </div>
+          <div class="scan-bar-bg"><div class="scan-bar-fill" id="scanBarFill"></div></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>股票代碼與名稱（點擊分析）</th>
+                <th>產業別</th>
+                <th>最新季</th>
+                <th>最新股價</th>
+                <th>體質分數與燈號</th>
+                <th>二維矩陣建議</th>
+                <th>財務警示狀態與原因</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- END PAGE 2: #pageHoldings -->
+
+    <!-- ======================================================== -->
+    <!-- PAGE 3: DEDICATED MY WATCHLIST PAGE                      -->
+    <!-- ======================================================== -->
+    <div class="main-page" id="pageWatchlist">
+      <div class="card">
+        <div class="card-title">
+          <div>
+            <span style="font-size:calc(16px * var(--fs));">⭐ 我的精選觀察清單</span>
+            <span class="card-subtitle" style="display:block; margin-top:2px;">點擊股票名稱可跳回個股分析主頁；若已買入請按「🛒 已買入」，系統會自動移入「我的持股」並從此清單移除</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>股票代碼與名稱（點擊分析）</th><th>產業別</th><th>最新季</th><th>最新股價</th>
+                <th>核心估值指標</th><th>財報體質分數</th><th>估值位階</th><th>二維矩陣建議</th><th>我的筆記</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="watchlistTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- END PAGE 3: #pageWatchlist -->
+
     <p class="footer-note">
       本系統參考《大會計師教你從財報數字看懂產業本質》設計 10 大產業本質模型與專屬估值矩陣，僅供客觀數據輔助研判，不構成個別投資建議。
     </p>
@@ -840,12 +928,20 @@
   <!-- 1. Changelog Modal (Full Trajectory v4.0 -> v5.0 -> v5.1) -->
   <div class="modal-backdrop" id="changelogModal">
     <div class="modal" style="max-width:650px;">
-      <h2>📜 版本改版軌跡與更新重點（v4.0 → v5.0 → v5.1 → v5.2 → v5.3）</h2>
+      <h2>📜 版本改版軌跡與更新重點（v4.0 → v5.0 → v5.1 → v5.2 → v5.3 → v5.4）</h2>
       <p>完整記錄系統從 v4.0 至今的核心功能演進與問題修復：</p>
 
       <div class="changelog-ver-title">
-        <span>🚀 v5.3 小改版更新重點</span>
+        <span>🚀 v5.4 小改版更新重點</span>
         <span class="changelog-tag-new">目前最新版本</span>
+      </div>
+      <div class="changelog-item"><strong>1. 「💼 我的持股健檢中心」與「⭐ 我的觀察清單」獨立分頁管理：</strong>不再擠在查詢頁面下方，透過頂部主分頁列一鍵切換獨立頁面；在持股清單或觀察清單中直接點擊股票名稱，即可秒切回「📊 個股財報與估值分析」主頁檢視完整圖表。</div>
+      <div class="changelog-item"><strong>2. 修復純銀行股（如 2801 彰銀）一鍵掃描抓取失敗 Bug：</strong>補齊銀行業 IFRS 損益表專屬頂線科目（<code>NetRevenue / 淨收益 / 利息淨收益＋利息以外淨收益</code>），並強化批量掃描自動重試與空值防呆，確保銀行股與金控股皆能順利評分。</div>
+      <div class="changelog-item"><strong>3. 集保 e 存摺截圖 OCR 精準度大幅升級（左側欄裁切＋代碼／中文股名雙模交叉辨識）：</strong>針對集保 e 存摺版面自動裁切左側「證券名稱」區域（排除右側餘額與市值干擾）、進行 2.5 倍放大與 Otsu 二值化，並同步以 <code>chi_tra+eng</code> 辨識「股票代碼」與「繁體中文名稱」雙重核對。</div>
+
+      <div class="changelog-ver-title">
+        <span>🛠️ v5.3 改版重點</span>
+        <span style="font-size:11.5px; color:var(--muted);">繁體中文股名 OCR 辨識</span>
       </div>
       <div class="changelog-item"><strong>1. 截圖辨識全面改版（繁體中文股名 OCR → 自動轉代碼）：</strong>針對未顯示股票代碼的券商／集保截圖，徹底捨棄數字代碼抓取，改為使用繁體中文 OCR（<code>chi_tra</code>）讀取股票名稱，再比對全台上市櫃名單自動轉換為股票代碼。</div>
       <div class="changelog-item"><strong>2. 智慧影像前處理＋截斷與錯字容錯：</strong>辨識前自動放大解析度、轉灰階拉高對比，並自動偵測「深色模式截圖」進行反白處理；支援長名稱截斷比對（如 <code>凱基優選高股息...</code>）與 3 字以上股名 1 字 OCR 錯字容錯，大幅提升辨識命中率。</div>
@@ -883,7 +979,7 @@
       <div class="changelog-item" style="border-left-color:var(--purple);"><strong>3. 民國季別白話化、財報小精靈、指標百科、觀察清單與 PDF 報告：</strong>全面取代 T-1/T-2/T-4 代號，新增可點擊白話百科、觀察清單總覽、加密設定檔匯出及 A4 白底 PDF 報告輸出。</div>
 
       <div class="modal-actions">
-        <button class="btn btn-primary" onclick="dismissChangelog()">我知道了，開始使用 v5.3！</button>
+        <button class="btn btn-primary" onclick="dismissChangelog()">我知道了，開始使用 v5.4！</button>
       </div>
     </div>
   </div>
@@ -1037,11 +1133,11 @@
       <p>支援<strong>分批上傳多張集保 e 存摺／券商庫存截圖</strong>（純瀏覽器本機 OCR 辨識，圖片絕不上傳伺服器），或直接輸入代碼／中文新增。匯入持股後，系統將自動比對並從「觀察清單」移除已買入標的。</p>
 
       <div class="form-section">
-        <h3>📸 方式一：分批上傳多張持股截圖（繁體中文股名 OCR → 自動轉代碼）</h3>
+        <h3>📸 方式一：分批上傳多張集保／券商截圖（左側欄位裁切 ＋ 代碼／中文股名雙模辨識）</h3>
         <div class="ocr-dropzone" onclick="document.getElementById('ocrFileInput').click()">
           <div style="font-size:26px; margin-bottom:4px;">🖼️</div>
           <div style="font-weight:700; font-size:13.5px; color:var(--accent);">點此選擇 1 張或多張截圖（可重複點擊分批上傳）</div>
-          <div style="font-size:12px; color:var(--muted); margin-top:3px;">不讀取數字代碼！改採「繁體中文股票名稱」辨識＋影像強化（自動反白深色截圖），再比對全台上市櫃名單轉為股票代碼</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px;">專為集保 e 存摺設計：自動裁切左側「證券名稱」欄（濾除右側股數與市值）、2.5倍放大二值化，並同時辨識「股票代碼」與「繁體中文股名」交叉核對</div>
           <input type="file" id="ocrFileInput" accept="image/*" multiple style="display:none;" onchange="handleOcrScreenshots(event)" />
         </div>
         <div id="ocrStatusMsg" style="font-size:12.5px; color:#93c5fd; margin-bottom:8px; display:none;"></div>
@@ -1107,7 +1203,7 @@
 // ============================================================
 // 1. CONSTANTS, GLOSSARY & 10 INDUSTRY TEMPLATES
 // ============================================================
-const APP_VERSION = "5.3";
+const APP_VERSION = "5.4";
 let chartQuarterCount = 8; // Default 2 years (24 months = 8 quarters)
 
 const GLOSSARY = {
@@ -1617,7 +1713,7 @@ function confirmSaveWatchlist() {
 }
 function removeWatchItem(stockId) { saveWatchlist(getWatchlist().filter(x => x.stockId !== stockId)); }
 function loadFromWatchlist(stockId, industryKey) {
-  document.getElementById("watchlistDrawer").classList.remove("open");
+  switchMainPage("pageAnalysis");
   document.getElementById("stockInput").value = stockId;
   activeConfig.companyIndustries[stockId] = industryKey;
   if (DEMO_DATA[`${stockId}_demo`]) {
@@ -1635,7 +1731,7 @@ function renderWatchlistDrawer() {
   }
   tbody.innerHTML = list.map(item => `
     <tr>
-      <td><strong>${item.stockId} ${item.stockName}</strong></td><td>${item.industryName}</td><td>${item.latestQuarter}</td>
+      <td><a class="clickable-stock-link" onclick="loadFromWatchlist('${item.stockId}','${item.industryKey}')" title="點擊返回查詢分析頁面">${item.stockId} ${item.stockName}</a></td><td>${item.industryName}</td><td>${item.latestQuarter}</td>
       <td>${item.price != null ? item.price.toLocaleString() : "N/A"}</td><td>${item.valMetricText}</td>
       <td><strong>${item.healthScore}</strong> (${item.healthLabel})</td><td>${item.valLabel}</td>
       <td><strong>${item.matrixAction}</strong></td>
@@ -1647,7 +1743,7 @@ function renderWatchlistDrawer() {
       </td>
     </tr>`).join("");
 }
-function toggleWatchDrawer() { document.getElementById("watchlistDrawer").classList.toggle("open"); }
+function toggleWatchDrawer() { switchMainPage("pageWatchlist"); }
 
 // ============================================================
 // 4. DEMO DATASETS (Semiconductor, Telecom, Shipping, Bank)
@@ -2414,14 +2510,14 @@ function renderCompareTable(T, T1, T2, T4, rocT, roc1, roc2, roc4, rdLabel, rdGk
 // ============================================================
 // 7. FINMIND API FETCHER (With OpEx + Depreciation + Telecom/Shipping Auto-Detect)
 // ============================================================
-function getStockCache() { try { return JSON.parse(localStorage.getItem("fa_v5_2_stock_cache") || "{}"); } catch { return {}; } }
+function getStockCache() { try { return JSON.parse(localStorage.getItem("fa_v5_4_stock_cache") || "{}"); } catch { return {}; } }
 function saveStockCache(stockId, dataset) {
   const cache = getStockCache();
   cache[stockId] = { ...dataset, cachedAt: new Date().toLocaleDateString("zh-TW") };
-  localStorage.setItem("fa_v5_2_stock_cache", JSON.stringify(cache));
+  localStorage.setItem("fa_v5_4_stock_cache", JSON.stringify(cache));
   updateCacheCountUI();
 }
-function clearStockCache() { localStorage.removeItem("fa_v5_2_stock_cache"); updateCacheCountUI(); showStatus("已清除所有本機財報快取。", "info"); }
+function clearStockCache() { localStorage.removeItem("fa_v5_4_stock_cache"); updateCacheCountUI(); showStatus("已清除所有本機財報快取。", "info"); }
 function updateCacheCountUI() { document.getElementById("cacheCountLabel").textContent = `目前已快取 ${Object.keys(getStockCache()).length} 檔公司`; }
 
 function guessIndustry(stockId, cat) {
@@ -2439,15 +2535,28 @@ function guessIndustry(stockId, cat) {
 }
 const dateToQuarter = d => { const [y, m] = d.split("-"); return `${y}Q${Math.ceil(+m / 3)}`; };
 
-async function finmindQuery(dataset, stockId, startDate) {
+async function finmindQuery(dataset, stockId, startDate, retries = 2) {
   const token = localStorage.getItem("finmind_token") || "";
   const params = new URLSearchParams({ dataset, data_id: stockId, start_date: startDate });
   if (token) params.append("token", token);
-  const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?${params.toString()}`);
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  const json = await resp.json();
-  if (json.status !== 200) throw new Error(json.msg || "FinMind API 錯誤");
-  return json.data || [];
+  const url = `https://api.finmindtrade.com/api/v4/data?${params.toString()}`;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const resp = await fetch(url);
+      if (resp.status === 429 && attempt < retries) {
+        await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
+        continue;
+      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      if (json.status !== 200) throw new Error(json.msg || "FinMind API 錯誤");
+      return json.data || [];
+    } catch (e) {
+      if (attempt === retries) throw e;
+      await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+    }
+  }
+  return [];
 }
 function pickValue(map, keys) { for (const k of keys) if (map[k] != null && !isNaN(map[k])) return Number(map[k]); return null; }
 
@@ -2496,12 +2605,20 @@ async function fetchFromFinMind(stockId, force = false) {
       const amort = pickValue(cf, ["AmortizationExpense", "攤銷費用"]) || 0;
       return {
         quarter: q,
-        revenue: toK(pickValue(is, ["Revenue", "營業收入合計", "營業收入淨額"])),
+        revenue: (() => {
+          let r = pickValue(is, ["Revenue", "NetRevenue", "TotalOperatingIncome", "營業收入合計", "營業收入淨額", "淨收益", "收益合計", "營業收益"]);
+          if (r == null) {
+            const nii = pickValue(is, ["NetInterestIncome", "利息淨收益"]);
+            const nnii = pickValue(is, ["NetNonInterestIncome", "利息以外淨收益", "非利息淨收益"]);
+            if (nii != null || nnii != null) r = (nii || 0) + (nnii || 0);
+          }
+          return toK(r);
+        })(),
         cogs: toK(pickValue(is, ["CostOfGoodsSold", "營業成本合計", "營業成本"])),
         grossProfit: toK(pickValue(is, ["GrossProfit", "營業毛利（毛損）", "營業毛利（毛損）淨額"])),
-        opex: toK(pickValue(is, ["OperatingExpenses", "營業費用合計", "營業費用"])),
+        opex: toK(pickValue(is, ["OperatingExpenses", "營業費用合計", "營業費用", "營業費用總計"])),
         rdExpense: toK(pickValue(is, ["ResearchAndDevelopmentExpenses", "研究發展費用"])),
-        operatingIncome: toK(pickValue(is, ["OperatingIncome", "營業利益（損失）", "營業淨利"])),
+        operatingIncome: toK(pickValue(is, ["OperatingIncome", "PreTaxIncome", "IncomeBeforeIncomeTax", "營業利益（損失）", "營業淨利", "稅前淨利", "繼續營業單位稅前淨利（淨損）"])),
         depreciation: (dep + amort) > 0 ? toK(dep + amort) : null,
         netIncome: toK(pickValue(is, ["EquityAttributableToOwnersOfParent", "IncomeAfterTaxes", "本期淨利（淨損）"])),
         eps: pickValue(is, ["EPS", "基本每股盈餘（元）"]),
@@ -2799,6 +2916,7 @@ function resolveStockInputToId(raw) {
 function selectAutocompleteStock(stockId) {
   document.getElementById("stockInput").value = stockId;
   document.getElementById("acDropdown").classList.remove("open");
+  switchMainPage("pageAnalysis");
   if (isEtfCode(stockId)) {
     showStatus(`${stockId} ${twStockMap[stockId]?.name || ""} 屬於 ETF 標的，無企業四大財務報表，建議收錄於「我的持股清單」追蹤即可。`, "info");
     return;
@@ -2851,7 +2969,7 @@ function toggleQuickWatch(checked) {
 // ============================================================
 function getHoldings() { try { return JSON.parse(localStorage.getItem("fa_v5_2_holdings") || "[]"); } catch { return []; } }
 function saveHoldings(list) { localStorage.setItem("fa_v5_2_holdings", JSON.stringify(list)); renderHoldingsDrawer(); if (currentDataset) syncQuickWatchUI(currentDataset.stockId); }
-function toggleHoldingsDrawer() { document.getElementById("holdingsDrawer").classList.toggle("open"); }
+function toggleHoldingsDrawer() { switchMainPage("pageHoldings"); }
 
 function autoRemoveBoughtFromWatchlist(addedIds) {
   const idSet = new Set(addedIds);
@@ -2889,7 +3007,7 @@ function loadFromHoldings(stockId, industryKey) {
     showStatus(`${stockId} 為 ETF 部位，無企業四大財報可供評分。`, "info");
     return;
   }
-  document.getElementById("holdingsDrawer").classList.remove("open");
+  switchMainPage("pageAnalysis");
   document.getElementById("stockInput").value = stockId;
   activeConfig.companyIndustries[stockId] = industryKey;
   fetchFromFinMind(stockId);
@@ -2898,13 +3016,36 @@ function loadFromHoldings(stockId, industryKey) {
 function renderHoldingsDrawer() {
   const list = getHoldings();
   document.getElementById("holdingsCountBadge").textContent = list.length;
+
+  const etfs = list.filter(h => h.isEtf || isEtfCode(h.stockId));
+  const stocks = list.filter(h => !h.isEtf && !isEtfCode(h.stockId));
+  const healthyCnt = stocks.filter(h => h.lastScan && (h.lastScan.rowIdx === 0 || h.lastScan.rowIdx === 1)).length;
+  const alertCnt = stocks.filter(h => h.lastScan && h.lastScan.redCount > 0).length;
+
+  if (document.getElementById("pStatTotal")) {
+    document.getElementById("pStatTotal").textContent = `${list.length} 檔`;
+    document.getElementById("pStatBreakdown").textContent = `${stocks.length} 檔個股 / ${etfs.length} 檔 ETF`;
+    document.getElementById("pStatHealthy").textContent = `${healthyCnt} 檔`;
+    document.getElementById("pStatAlerts").textContent = `${alertCnt} 檔`;
+  }
+
   const tbody = document.getElementById("holdingsTbody");
   if (!tbody) return;
-  if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">尚無持股紀錄。點擊上方「📸 分批上傳截圖／新增持股」即可匯入您的集保或券商庫存，並一鍵掃描財務紅燈警示！</td></tr>`;
+
+  const filtered = list.filter(h => {
+    const isEtf = h.isEtf || isEtfCode(h.stockId);
+    if (holdingsFilterMode === "stock") return !isEtf;
+    if (holdingsFilterMode === "red") return !isEtf && h.lastScan && h.lastScan.redCount > 0;
+    if (holdingsFilterMode === "warn") return !isEtf && h.lastScan && (h.lastScan.redCount > 0 || h.lastScan.amberCount > 0);
+    return true;
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:24px;">${list.length ? "目前篩選條件下無符合標的。" : "尚無持股紀錄。點擊上方「📸 分批上傳截圖／新增持股」即可匯入您的集保或券商庫存，並一鍵掃描財務紅燈警示！"}</td></tr>`;
     return;
   }
-  tbody.innerHTML = list.map(h => {
+
+  tbody.innerHTML = filtered.map(h => {
     if (h.isEtf || isEtfCode(h.stockId)) {
       return `
         <tr>
@@ -2923,10 +3064,12 @@ function renderHoldingsDrawer() {
     if (sc) {
       const dotCls = sc.rowIdx === 0 ? "dot-green" : sc.rowIdx === 1 ? "dot-blue" : sc.rowIdx === 2 ? "dot-amber" : "dot-red";
       lightHtml = `<span class="light-dot ${dotCls}"></span><strong>${sc.score} 分</strong> (${sc.healthLabel})`;
-      if (sc.redCount > 0) {
-        alertHtml = `<span style="color:var(--red); font-weight:700;" title="${sc.alertSummary}">🚨 ${sc.redCount} 項紅燈警示</span>`;
+      if (sc.healthLabel === "抓取失敗") {
+        alertHtml = `<span style="color:var(--amber); font-weight:700;" title="${sc.alertSummary}">⚠️ 抓取異常：${sc.alertSummary}</span>`;
+      } else if (sc.redCount > 0) {
+        alertHtml = `<span style="color:var(--red); font-weight:700;" title="${sc.alertSummary}">🚨 ${sc.redCount} 項紅燈（${sc.alertSummary}）</span>`;
       } else if (sc.amberCount > 0) {
-        alertHtml = `<span style="color:var(--amber); font-weight:700;" title="${sc.alertSummary}">⚠️ ${sc.amberCount} 項留意</span>`;
+        alertHtml = `<span style="color:var(--amber); font-weight:700;" title="${sc.alertSummary}">⚠️ ${sc.amberCount} 項留意（${sc.alertSummary}）</span>`;
       } else {
         alertHtml = `<span style="color:var(--green); font-weight:700;">✅ 無財務異常</span>`;
       }
@@ -2934,15 +3077,15 @@ function renderHoldingsDrawer() {
     const indName = INDUSTRY_META[h.industryKey]?.name || "自動歸類";
     return `
       <tr>
-        <td><strong>${h.stockId} ${h.stockName}</strong></td>
+        <td><a class="clickable-stock-link" onclick="loadFromHoldings('${h.stockId}','${h.industryKey}')" title="點擊返回查詢分析頁面">${h.stockId} ${h.stockName}</a></td>
         <td>${indName}</td>
         <td>${sc ? sc.rocQuarter : "-"}</td>
         <td>${sc && sc.price != null ? sc.price.toLocaleString() : "-"}</td>
         <td>${lightHtml}</td>
         <td><strong>${sc ? sc.matrixAction : "-"}</strong></td>
-        <td>${alertHtml}</td>
+        <td style="max-width:280px; overflow:hidden; text-overflow:ellipsis;">${alertHtml}</td>
         <td>
-          <button class="btn btn-sm btn-primary" onclick="loadFromHoldings('${h.stockId}','${h.industryKey}')">詳細分析</button>
+          <button class="btn btn-sm btn-primary" onclick="loadFromHoldings('${h.stockId}','${h.industryKey}')">🔍 進入財報分析</button>
           <button class="btn btn-sm" onclick="removeHoldingItem('${h.stockId}')">刪除</button>
         </td>
       </tr>`;
@@ -2981,123 +3124,168 @@ function renderHoldingStaging() {
         <input type="checkbox" ${s.checked ? "checked" : ""} onchange="holdingStagingMap['${id}'].checked = this.checked" />
         <span><strong>${s.id}</strong> ${s.name}</span>
         <span style="font-size:11px; color:var(--muted);">${isEtfCode(s.id) ? "ETF" : (INDUSTRY_META[guessIndustry(s.id, s.cat)]?.name || "")}</span>
+        ${s.matchTag ? `<span class="match-badge">${s.matchTag}</span>` : ""}
       </label>`;
   }).join("");
 }
 
-// v5.3 Canvas Image Preprocessor: Upscale + Grayscale + Auto-Invert Dark Mode + Contrast Stretch
-function preprocessImageForOcr(file) {
+// v5.4 Dual-ROI Canvas Preprocessor:
+// Creates (1) Left-Column ROI Crop (0%~52% width, 10%~98% height) tailored for 集保e存摺, and (2) Full-Width Crop
+// Applies 2.6x Lanczos upscaling, auto-invert dark theme, and Otsu adaptive binarization
+function buildPreprocessedCanvases(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
       URL.revokeObjectURL(url);
-      const scale = img.width < 1100 ? Math.min(2.2, 1500 / Math.max(1, img.width)) : 1;
-      const w = Math.round(img.width * scale);
-      const h = Math.round(img.height * scale);
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, w, h);
+      function processRegion(sxRatio, syRatio, swRatio, shRatio) {
+        const sx = Math.round(img.width * sxRatio);
+        const sy = Math.round(img.height * syRatio);
+        const sw = Math.max(10, Math.round(img.width * swRatio));
+        const sh = Math.max(10, Math.round(img.height * shRatio));
 
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      let totalLuma = 0;
-      const pxCount = w * h;
-      for (let i = 0; i < d.length; i += 4) {
-        totalLuma += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      }
-      const isDarkBg = (totalLuma / pxCount) < 130;
+        const scale = sw < 900 ? Math.min(2.8, 1300 / sw) : 1.5;
+        const w = Math.round(sw * scale);
+        const h = Math.round(sh * scale);
 
-      // Grayscale + auto-invert dark theme + contrast enhancement
-      for (let i = 0; i < d.length; i += 4) {
-        let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (isDarkBg) g = 255 - g;
-        // Contrast stretch around midpoint 145
-        g = (g - 145) * 1.55 + 145;
-        g = g < 0 ? 0 : (g > 255 ? 255 : g);
-        d[i] = d[i + 1] = d[i + 2] = g;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const nPx = w * h;
+        const gray = new Uint8Array(nPx);
+        let sum = 0;
+
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+          gray[p] = g;
+          sum += g;
+        }
+        const isDark = (sum / nPx) < 128;
+
+        // Compute Otsu threshold on normalized grayscale
+        const hist = new Int32Array(256);
+        for (let p = 0; p < nPx; p++) {
+          const v = isDark ? (255 - gray[p]) : gray[p];
+          gray[p] = v;
+          hist[v]++;
+        }
+        let totalSum = 0;
+        for (let t = 0; t < 256; t++) totalSum += t * hist[t];
+        let sumB = 0, wB = 0, maxVar = 0, threshold = 150;
+        for (let t = 0; t < 256; t++) {
+          wB += hist[t];
+          if (wB === 0) continue;
+          const wF = nPx - wB;
+          if (wF === 0) break;
+          sumB += t * hist[t];
+          const mB = sumB / wB;
+          const mF = (totalSum - sumB) / wF;
+          const between = wB * wF * (mB - mF) * (mB - mF);
+          if (between > maxVar) { maxVar = between; threshold = t; }
+        }
+
+        // Soft-knee binarization around Otsu threshold to preserve thin Chinese strokes & digits
+        const lowCut = Math.max(20, threshold - 28);
+        const highCut = Math.min(245, threshold + 22);
+        const span = Math.max(1, highCut - lowCut);
+
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          const v = gray[p];
+          let out;
+          if (v <= lowCut) out = 0;
+          else if (v >= highCut) out = 255;
+          else out = Math.round(((v - lowCut) / span) * 255);
+          d[i] = d[i + 1] = d[i + 2] = out;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return canvas;
       }
-      ctx.putImageData(imgData, 0, 0);
-      resolve(canvas);
+
+      // Left column ROI (captures 證券名稱: stock code + Chinese name, ignores 餘額 & 市值) + Full trimmed view
+      const leftCrop = processRegion(0.0, 0.10, 0.52, 0.89);
+      const fullCrop = processRegion(0.0, 0.10, 1.0, 0.89);
+      resolve({ leftCrop, fullCrop });
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("圖片讀取失敗")); };
     img.src = url;
   });
 }
 
-// Normalize stock name for matching (strip *, -KY, spaces, punctuation, uppercase)
 function normStockName(str) {
   return String(str || "")
     .replace(/\*|－KY|-KY|－DR|-DR|\s+|[()（）\[\]【】\.。…·,，、:：]/gi, "")
     .toUpperCase();
 }
 
-// Common broker UI words that should never falsely match a stock name
 const OCR_UI_STOPWORDS = new Set([
   "證券名稱", "股票名稱", "庫存分佈", "證券存摺", "庫存明細", "投資組合", "未實現損益",
   "餘額", "市值", "現股", "成本", "均價", "現價", "報酬", "合計", "總計", "損益", "股數", "帳面"
 ]);
 
-// Match Chinese stock names ONLY (no raw numeric code extraction) and convert to Stock ID
-function extractStocksByChineseName(rawText) {
-  // Tesseract chi_tra inserts spaces between Chinese chars -> strip them cleanly
+// Dual-Mode Extractor: Cross-matches BOTH Stock Codes (verified against twStockMap) AND Chinese Stock Names
+function extractStocksDualMode(rawText) {
   let cleanedText = String(rawText || "").replace(/\r/g, "\n");
   for (let k = 0; k < 3; k++) {
     cleanedText = cleanedText.replace(/([\u4e00-\u9fffA-Za-z0-9])\s+([\u4e00-\u9fffA-Za-z0-9])/g, "$1$2");
   }
 
-  // Build candidate dictionary sorted by normalized name length descending (longest match first)
+  const codeMatches = new Set();
+  const nameMatches = new Set();
+
+  // A. Extract valid TW stock codes (e.g. 2603, 2330, 00888, 00915, 2801)
+  const rawTokens = cleanedText.replace(/,/g, "").match(/\b([0-9OIl]{4,6}[A-Z]?)\b/g) || [];
+  rawTokens.forEach(tok => {
+    const fixed = tok.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1");
+    if (/^(00\d{3,4}[A-Z]?|[1-9]\d{3})$/.test(fixed) && twStockMap[fixed]) {
+      codeMatches.add(fixed);
+    }
+  });
+
+  // B. Extract Chinese stock names (Exact -> Prefix for truncated names -> 1-char OCR typo tolerance)
   const dict = twStockDirectory
     .map(s => ({ ...s, norm: normStockName(s.name) }))
     .filter(s => s.norm.length >= 2 && /[\u4e00-\u9fff]/.test(s.norm) && !OCR_UI_STOPWORDS.has(s.norm))
     .sort((a, b) => b.norm.length - a.norm.length);
 
-  // Working uppercase text with punctuation removed (preserve newlines as separators)
   let workText = cleanedText
     .replace(/\*|[()（）\[\]【】\.。…·,，、:：_—\-]/g, "")
     .toUpperCase();
 
-  const found = [];
-  const foundSet = new Set();
-
-  // Pass 1: Exact normalized name match (longest first) & mask matched spans
+  // Pass 1: Exact normalized name match
   for (const s of dict) {
-    if (foundSet.has(s.id)) continue;
+    if (nameMatches.has(s.id)) continue;
     const idx = workText.indexOf(s.norm);
     if (idx !== -1) {
-      found.push(s);
-      foundSet.add(s.id);
+      nameMatches.add(s.id);
       workText = workText.slice(0, idx) + " ".repeat(s.norm.length) + workText.slice(idx + s.norm.length);
     }
   }
 
-  // Pass 2: Truncated long name prefix match (e.g., "凱基優選高股息..." -> "凱基優選高股息30")
+  // Pass 2: Truncated long name prefix match (e.g. "凱基優選高股息..." -> "凱基優選高股息30")
   for (const s of dict) {
-    if (foundSet.has(s.id) || s.norm.length < 5) continue;
-    const prefix5 = s.norm.slice(0, 5);
-    const prefix4 = s.norm.slice(0, 4);
-    let idx = workText.indexOf(prefix5);
-    let matchLen = 5;
-    if (idx === -1 && s.norm.length >= 6) {
-      idx = workText.indexOf(prefix4);
-      matchLen = 4;
-    }
+    if (nameMatches.has(s.id) || s.norm.length < 5) continue;
+    const p5 = s.norm.slice(0, 5), p4 = s.norm.slice(0, 4);
+    let idx = workText.indexOf(p5), mLen = 5;
+    if (idx === -1 && s.norm.length >= 6) { idx = workText.indexOf(p4); mLen = 4; }
     if (idx !== -1) {
-      found.push(s);
-      foundSet.add(s.id);
-      workText = workText.slice(0, idx) + " ".repeat(matchLen) + workText.slice(idx + matchLen);
+      nameMatches.add(s.id);
+      workText = workText.slice(0, idx) + " ".repeat(mLen) + workText.slice(idx + mLen);
     }
   }
 
-  // Pass 3: 1-character OCR typo tolerance for remaining Chinese chunks (length 3~7)
+  // Pass 3: 1-char OCR typo tolerance on remaining Chinese chunks
   const cjkChunks = workText.match(/[\u4e00-\u9fff]{3,7}/g) || [];
   for (const chunk of cjkChunks) {
     if (OCR_UI_STOPWORDS.has(chunk)) continue;
     for (const s of dict) {
-      if (foundSet.has(s.id)) continue;
-      // Compare against full normalized name or its pure-Chinese part
+      if (nameMatches.has(s.id)) continue;
       const target = s.norm.replace(/[^一-龥]/g, "");
       if (target.length !== chunk.length || target.length < 3) continue;
       let diff = 0;
@@ -3106,12 +3294,19 @@ function extractStocksByChineseName(rawText) {
         if (diff > 1) break;
       }
       if (diff === 1) {
-        found.push(s);
-        foundSet.add(s.id);
+        nameMatches.add(s.id);
         break;
       }
     }
   }
+
+  const allIds = new Set([...codeMatches, ...nameMatches]);
+  const found = Array.from(allIds).map(id => {
+    const info = twStockMap[id];
+    const hasC = codeMatches.has(id), hasN = nameMatches.has(id);
+    const matchTag = (hasC && hasN) ? "代碼+股名雙確認" : (hasC ? "代碼辨識" : "股名辨識");
+    return { ...info, matchTag };
+  });
 
   return { found, cleanedText };
 }
@@ -3125,13 +3320,12 @@ async function handleOcrScreenshots(evt) {
   statusEl.style.display = "block";
 
   if (typeof Tesseract === "undefined") {
-    statusEl.textContent = "OCR 引擎仍在載入中，請稍候 3 秒重試，或先使用下方「方式二」手動輸入名稱／代碼。";
+    statusEl.textContent = "OCR 引擎仍在載入中，請稍候 3 秒重試，或先使用下方「方式二」手動輸入代碼／名稱。";
     return;
   }
 
-  // Ensure full ~2,000+ TW stock name dictionary is loaded before name matching
   if (twStockDirectory.length < 200) {
-    statusEl.textContent = "📚 正在同步全台上市櫃中文股名對照表...";
+    statusEl.textContent = "📚 正在同步全台上市櫃股票代碼與中文股名對照表...";
     await initTwStockDirectory();
   }
 
@@ -3139,27 +3333,32 @@ async function handleOcrScreenshots(evt) {
   let allDebugLogs = [];
 
   for (let i = 0; i < files.length; i++) {
-    statusEl.textContent = `🖼️ 正在進行第 ${i + 1} / ${files.length} 張影像強化（${files[i].name}）...`;
+    statusEl.textContent = `🖼️ 正在裁切左側證券欄並強化影像（第 ${i + 1} / ${files.length} 張：${files[i].name}）...`;
     try {
-      const processedCanvas = await preprocessImageForOcr(files[i]);
-      const result = await Tesseract.recognize(processedCanvas, "chi_tra", {
-        logger: m => {
-          if (m.status === "loading language traineddata") {
-            statusEl.textContent = `📥 首次載入繁體中文 OCR 語料庫（${Math.round((m.progress || 0) * 100)}%，載入後瀏覽器會自動快取）...`;
-          } else if (m.status === "recognizing text") {
-            statusEl.textContent = `🔍 正在辨識第 ${i + 1} / ${files.length} 張繁體中文股名：${Math.round((m.progress || 0) * 100)}%`;
-          }
+      const { leftCrop, fullCrop } = await buildPreprocessedCanvases(files[i]);
+      const loggerFn = m => {
+        if (m.status === "loading language traineddata") {
+          statusEl.textContent = `📥 首次載入中英雙語 OCR 語料庫（${Math.round((m.progress || 0) * 100)}%，載入後瀏覽器會自動快取）...`;
+        } else if (m.status === "recognizing text") {
+          statusEl.textContent = `🔍 正在雙模辨識第 ${i + 1} / ${files.length} 張代碼與中文股名：${Math.round((m.progress || 0) * 100)}%`;
         }
-      });
+      };
 
-      const rawText = result?.data?.text || "";
-      const { found, cleanedText } = extractStocksByChineseName(rawText);
-      allDebugLogs.push(`【圖 ${i + 1}：${files[i].name}】\n${cleanedText.trim()}`);
+      const resLeft = await Tesseract.recognize(leftCrop, "chi_tra+eng", { logger: loggerFn });
+      const parsedLeft = extractStocksDualMode(resLeft?.data?.text || "");
 
-      found.forEach(s => {
+      const resFull = await Tesseract.recognize(fullCrop, "chi_tra+eng");
+      const parsedFull = extractStocksDualMode(resFull?.data?.text || "");
+
+      allDebugLogs.push(`【圖 ${i + 1}：${files[i].name} — 左側證券欄辨識】\n${parsedLeft.cleanedText.trim()}`);
+
+      const merged = [...parsedLeft.found, ...parsedFull.found];
+      merged.forEach(s => {
         if (!holdingStagingMap[s.id]) {
-          holdingStagingMap[s.id] = { id: s.id, name: s.name, cat: s.cat, checked: true };
+          holdingStagingMap[s.id] = { id: s.id, name: s.name, cat: s.cat, matchTag: s.matchTag, checked: true };
           newlyFound++;
+        } else if (s.matchTag === "代碼+股名雙確認") {
+          holdingStagingMap[s.id].matchTag = "代碼+股名雙確認";
         }
       });
     } catch (err) {
@@ -3176,8 +3375,8 @@ async function handleOcrScreenshots(evt) {
   }
 
   statusEl.textContent = newlyFound > 0
-    ? `✅ 繁體中文股名辨識完成！已自動轉換出 ${newlyFound} 檔股票代碼。您可繼續「分批上傳下一張截圖」，或確認勾選後匯入。`
-    : `⚠️ 本批未比對到新的股票中文名稱（可點下方檢視 OCR 原始文字，或用「方式二」直接輸入中文股名／代碼補齊）。`;
+    ? `✅ 雙模辨識完成！已抓出 ${newlyFound} 檔有效台股（含代碼與中文股名交叉核對）。可繼續分批上傳下一張，或按確認匯入。`
+    : `⚠️ 本批未比對到新的台股（可展開下方檢視 OCR 原始文字，或用「方式二」直接補輸入代碼／中文）。`;
 }
 
 function addManualToStaging() {
@@ -3223,7 +3422,7 @@ function confirmImportHoldings() {
   saveHoldings(holdings);
   const removedFromWatch = autoRemoveBoughtFromWatchlist(addedIds);
   closeModal("holdingsImportModal");
-  document.getElementById("holdingsDrawer").classList.add("open");
+  switchMainPage("pageHoldings");
 
   let msg = `✅ 成功匯入／更新持股清單（目前共 ${holdings.length} 檔）！`;
   if (removedFromWatch.length) {
@@ -3266,12 +3465,20 @@ async function fetchDatasetForScan(stockId) {
     const amort = pickValue(cf, ["AmortizationExpense", "攤銷費用"]) || 0;
     return {
       quarter: q,
-      revenue: toK(pickValue(is, ["Revenue", "營業收入合計", "營業收入淨額"])),
+      revenue: (() => {
+        let r = pickValue(is, ["Revenue", "NetRevenue", "TotalOperatingIncome", "營業收入合計", "營業收入淨額", "淨收益", "收益合計", "營業收益"]);
+        if (r == null) {
+          const nii = pickValue(is, ["NetInterestIncome", "利息淨收益"]);
+          const nnii = pickValue(is, ["NetNonInterestIncome", "利息以外淨收益", "非利息淨收益"]);
+          if (nii != null || nnii != null) r = (nii || 0) + (nnii || 0);
+        }
+        return toK(r);
+      })(),
       cogs: toK(pickValue(is, ["CostOfGoodsSold", "營業成本合計", "營業成本"])),
       grossProfit: toK(pickValue(is, ["GrossProfit", "營業毛利（毛損）", "營業毛利（毛損）淨額"])),
-      opex: toK(pickValue(is, ["OperatingExpenses", "營業費用合計", "營業費用"])),
+      opex: toK(pickValue(is, ["OperatingExpenses", "營業費用合計", "營業費用", "營業費用總計"])),
       rdExpense: toK(pickValue(is, ["ResearchAndDevelopmentExpenses", "研究發展費用"])),
-      operatingIncome: toK(pickValue(is, ["OperatingIncome", "營業利益（損失）", "營業淨利"])),
+      operatingIncome: toK(pickValue(is, ["OperatingIncome", "PreTaxIncome", "IncomeBeforeIncomeTax", "營業利益（損失）", "營業淨利", "稅前淨利", "繼續營業單位稅前淨利（淨損）"])),
       depreciation: (dep + amort) > 0 ? toK(dep + amort) : null,
       netIncome: toK(pickValue(is, ["EquityAttributableToOwnersOfParent", "IncomeAfterTaxes", "本期淨利（淨損）"])),
       eps: pickValue(is, ["EPS", "基本每股盈餘（元）"]),
@@ -3306,6 +3513,8 @@ async function fetchDatasetForScan(stockId) {
       } else { q.ocf = null; q.capex = null; q.depreciation = null; }
     }
   });
+
+  if (quarters.length < 2) throw new Error(`財報有效季數不足（僅 ${quarters.length} 季）`);
 
   const lastPriceRow = priceData.length ? priceData[priceData.length - 1] : null;
   const lastPerRow = perData.length ? perData[perData.length - 1] : null;
@@ -3382,6 +3591,44 @@ async function scanAllHoldings() {
   showStatus(`持股健檢完成：共 ${targets.length} 檔個股，${alertStocks > 0 ? `發現 ${alertStocks} 檔有紅燈警示，請檢視上方清單！` : "全數無紅燈異常！"}`, alertStocks > 0 ? "error" : "success");
 }
 
+
+// ============================================================
+// 10. v5.4 INDEPENDENT PAGE NAVIGATION & PORTFOLIO SUMMARY
+// ============================================================
+let holdingsFilterMode = "all";
+
+function switchMainPage(pageId) {
+  document.querySelectorAll(".main-page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".main-tab-btn").forEach(b => {
+    b.classList.toggle("active", b.getAttribute("data-page") === pageId);
+  });
+  const target = document.getElementById(pageId);
+  if (target) target.classList.add("active");
+  if (pageId === "pageAnalysis") {
+    setTimeout(() => Object.values(charts).forEach(c => c && c.resize()), 60);
+  }
+}
+
+function setHoldingsFilter(mode, btnEl) {
+  holdingsFilterMode = mode;
+  document.querySelectorAll("[data-hfilter]").forEach(b => b.classList.remove("active"));
+  if (btnEl) btnEl.classList.add("active");
+  renderHoldingsDrawer();
+}
+
+function exportHoldingsCsv() {
+  const list = getHoldings();
+  if (!list.length) return alert("尚無持股資料可匯出。");
+  const headers = "stockId,stockName,industry,latestQuarter,price,healthScore,healthLabel,matrixAction,redAlerts,alertSummary";
+  const rows = list.map(h => {
+    const sc = h.lastScan || {};
+    const indName = h.isEtf ? "ETF" : (INDUSTRY_META[h.industryKey]?.name || "");
+    return [h.stockId, h.stockName, indName, sc.rocQuarter || "", sc.price ?? "", sc.score ?? "", sc.healthLabel || "", sc.matrixAction || "", sc.redCount ?? 0, `"${(sc.alertSummary || "").replace(/"/g, '""')}"`].join(",");
+  });
+  const blob = new Blob(["\uFEFF" + headers + "\n" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my_holdings_health_report.csv"; a.click();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initCharts();
   const savedFs = localStorage.getItem('fa_font_scale'); if (savedFs) setFontScale(Number(savedFs));
@@ -3404,8 +3651,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("ownerLockBtn").addEventListener("click", openOwnerModal);
   document.getElementById("ownerPassInput").addEventListener("keydown", e => { if (e.key === "Enter") submitOwnerAuth(); });
-  document.getElementById("toggleHoldingsDrawerBtn").addEventListener("click", toggleHoldingsDrawer);
-  document.getElementById("toggleWatchDrawerBtn").addEventListener("click", toggleWatchDrawer);
   document.getElementById("tokenModalBtn").addEventListener("click", () => { updateCacheCountUI(); openModal("tokenModal"); });
   document.getElementById("importModalBtn").addEventListener("click", () => openModal("importModal"));
   document.getElementById("fileUploadInput").addEventListener("change", handleFileImport);
