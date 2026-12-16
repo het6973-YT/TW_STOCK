@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>財報營盈贏 v7.2｜財報轉折與估值矩陣決策系統</title>
+  <title>財報營盈贏 v7.3｜財報轉折與估值矩陣決策系統</title>
   <!-- PWA Fullscreen Native App Experience & Desktop Icons (Scheme D) -->
   <meta name="application-name" content="財報營盈贏" />
   <meta name="apple-mobile-web-app-title" content="財報營盈贏" />
@@ -898,7 +898,7 @@
       body.mobile-mode .container { max-width: 100%; padding: 10px 12px 48px; }
     }
 
-    /* Hide clutter in Mobile Streamlined Mode */
+    /* Hide clutter in Mobile Streamlined Mode (including R&D Override Bar) */
     body.mobile-mode .sprite-bar,
     body.mobile-mode #showSpriteBtn,
     body.mobile-mode #fullscreenBtn,
@@ -906,6 +906,7 @@
     body.mobile-mode .btn-green[onclick*="exportPdfReport"],
     body.mobile-mode .brand p,
     body.mobile-mode .hud-hint,
+    body.mobile-mode #rdOverrideBar,
     body.mobile-mode #stockScoreBanner .stock-meta,
     body.mobile-mode #topFinScoreBox .no-print,
     body.mobile-mode #matrixCard .dim-grid,
@@ -920,8 +921,30 @@
     body.mobile-mode .copyright-badge .cr-full { display: none; }
     body.mobile-mode .copyright-badge .cr-short { display: inline; }
 
-    /* Hide secondary blocks by default in Mobile Mode until expanded */
-    body.mobile-mode:not(.mobile-expanded) #mobileSecondaryBlocks { display: none !important; }
+    /* Hide secondary blocks by default in Mobile Mode until expanded; promote 5Y Valuation River Chart to Main View */
+    body.mobile-mode #pageAnalysis.active { display: flex; flex-direction: column; }
+    body.mobile-mode #pageAnalysis .quick-strip { order: 1; }
+    body.mobile-mode #finRegBar { order: 2; }
+    body.mobile-mode #stockScoreBanner { order: 10; }
+    body.mobile-mode #hudTriGrid { order: 20; }
+    body.mobile-mode #matrixCard { order: 30; }
+    body.mobile-mode #riverRadarSection { display: contents; }
+    body.mobile-mode #riverChartCard {
+      order: 40; margin-bottom: 10px; border-radius: 15px; padding: 13px 12px;
+    }
+    body.mobile-mode #riverChart { height: 225px !important; }
+    body.mobile-mode #mobileSecondaryToggleBar { order: 50; }
+    body.mobile-mode #healthNewsGrid { order: 60; }
+    body.mobile-mode #divergenceRadarCard { order: 65; margin-bottom: 12px; border-radius: 15px; }
+    body.mobile-mode #kpiGrid { order: 70; }
+    body.mobile-mode .chart-range-bar { order: 80; }
+    body.mobile-mode #chartsRow1Section { order: 90; }
+    body.mobile-mode #chartsRow2Section { order: 100; }
+    body.mobile-mode #monthlyChipsSection { order: 110; }
+    body.mobile-mode #dividendSection { order: 120; }
+    body.mobile-mode #mobileFinTableCta { order: 130; }
+
+    body.mobile-mode:not(.mobile-expanded) .mobile-sec-item { display: none !important; }
     body.mobile-mode.mobile-expanded #mobileSecArrow { transform: rotate(180deg); }
 
     /* Crisp White Cards & Shadows */
@@ -1158,7 +1181,7 @@
       <div class="sprite-left">
         <div class="sprite-avatar" title="財報小精靈">🧙‍♂️</div>
         <div class="sprite-msg" id="spriteMsg">
-          <strong>財報營盈贏 v7.2 導覽：</strong>支援<strong>手機白底精簡版 × 電腦黑底完整版</strong>自動偵測與一鍵手動切換；手機版專為 iPhone 16 Pro 優化，預設聚焦<strong>財報分數、籌碼面、股價合理區間、歷年配息與 4×3 矩陣</strong>五大核心區塊！
+          <strong>財報營盈贏 v7.3 導覽：</strong>手機白底精簡版自動隱藏研發費用率覆寫列，並直接納入<strong>🌊 5 年歷史估值河流圖</strong>，搭配財報分數、籌碼、估值、配息與 4×3 矩陣六大核心區塊一覽無遺！
         </div>
       </div>
       <div class="sprite-steps">
@@ -1180,7 +1203,7 @@
         <div>
           <h1>
             財報營盈贏
-            <span class="ver-badge" onclick="openModal('changelogModal')" title="檢視本次改版重點">✨ v7.2</span>
+            <span class="ver-badge" onclick="openModal('changelogModal')" title="檢視本次改版重點">✨ v7.3</span>
             <span class="copyright-badge" onclick="openModal('copyrightModal')" title="檢視完整版權與智慧財產權聲明">
               <span class="cr-full">© 2025–2026 YT 原創版權所有｜嚴禁未授權複製</span>
               <span class="cr-short">© YT 版權所有</span>
@@ -1358,7 +1381,7 @@
         <div class="hud-hint no-print">👇 點擊查看法人近 20 日買賣超走勢</div>
       </div>
 
-      <div class="hud-card hud-purple" id="hudCardVal" onclick="openSecondaryAndScroll('riverRadarSection')">
+      <div class="hud-card hud-purple" id="hudCardVal" onclick="scrollToSection('riverChartCard')">
         <div class="hud-top">
           <span class="hud-label">💎 股價合理區間</span>
           <span class="hud-tag" id="hudValTag">--</span>
@@ -1411,16 +1434,14 @@
         <span id="mobileSecArrow" style="font-size:15px; transition:transform 0.2s;">▼</span>
         <div>
           <strong id="mobileSecTitle" style="font-size:13.5px; display:block;">其餘進階分析區塊已預設隱藏（點擊展開）</strong>
-          <span style="font-size:11.5px; color:var(--muted);">含即時新聞、5 年估值河流圖、背離雷達、月營收、籌碼與獲利趨勢圖</span>
+          <span style="font-size:11.5px; color:var(--muted);">含財報體質儀表、即時新聞、背離雷達、月營收、籌碼與獲利趨勢圖</span>
         </div>
       </div>
       <span class="mobile-sec-pill" id="mobileSecPill">展開</span>
     </div>
 
-    <!-- Wrapper for Secondary Analysis Sections (Hidden by default in Mobile Mode for iPhone 16 Pro clarity & performance) -->
-    <div class="mobile-secondary-blocks" id="mobileSecondaryBlocks">
     <!-- [C] Financial Health Gauge & Valuation Simulator (Left) Side-by-Side with Live Stock News (Right) -->
-    <section class="health-news-grid" id="healthNewsGrid">
+    <section class="health-news-grid mobile-sec-item" id="healthNewsGrid">
       <!-- Left: Financial Health Gauge (Click Gauge -> Independent Financial Table Page!) + Price & Forward EPS -->
       <div class="card gauge-box">
         <div class="card-title" style="width:100%; margin-bottom:4px;">
@@ -1488,7 +1509,7 @@
     <!-- v7.0 Valuation River Chart (5Y P/E・P/B Percentile) & Mispricing Divergence Radar -->
     <section class="river-grid" id="riverRadarSection">
       <!-- Left: 5-Year Valuation River Chart -->
-      <div class="card">
+      <div class="card" id="riverChartCard">
         <div class="card-title">
           <div>
             <span class="glossary-trigger" onclick="openGlossary('valRiver')">🌊 5 年歷史估值河流圖與位階百分位 <span class="q-badge">?</span></span>
@@ -1513,7 +1534,7 @@
       </div>
 
       <!-- Right: Divergence Radar & Margin/Short Health -->
-      <div class="card">
+      <div class="card mobile-sec-item" id="divergenceRadarCard">
         <div class="card-title">
           <div>
             <span class="glossary-trigger" onclick="openGlossary('divergenceRadar')">🎯 錯殺背離雷達 × 融資融券檢核 <span class="q-badge">?</span></span>
@@ -1528,10 +1549,10 @@
     </section>
 
     <!-- KPI Strip -->
-    <section class="kpi-grid" id="kpiGrid"></section>
+    <section class="kpi-grid mobile-sec-item" id="kpiGrid"></section>
 
     <!-- Chart Timeframe Switcher Bar (6M / 1Y / 2Y Default / 3Y / 5Y) -->
-    <section class="chart-range-bar no-print">
+    <section class="chart-range-bar no-print mobile-sec-item">
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <strong style="font-size:calc(13.5px * var(--fs));">📈 圖表顯示區間切換</strong>
         <span style="font-size:calc(12px * var(--fs)); color:var(--muted);" id="chartRangeInfo">已抓取最長 5 年（60 個月）歷史財報，目前圖表顯示：過去 2 年（24 個月）</span>
@@ -1546,7 +1567,7 @@
     </section>
 
     <!-- Charts Row 1 -->
-    <section class="charts-grid-2">
+    <section class="charts-grid-2 mobile-sec-item" id="chartsRow1Section">
       <div class="card">
         <div class="card-title">
           <span>營收與稅後淨利趨勢（含營收年增率）</span>
@@ -1564,7 +1585,7 @@
     </section>
 
     <!-- Charts Row 2 -->
-    <section class="charts-grid-3">
+    <section class="charts-grid-3 mobile-sec-item" id="chartsRow2Section">
       <div class="card">
         <div class="card-title">
           <span>體質雷達圖（最新季 vs 去年同期）</span>
@@ -1589,7 +1610,7 @@
     </section>
 
     <!-- v6.0 Monthly Revenue & Individual Stock Chips Detail Section -->
-    <section class="v6-section-grid">
+    <section class="v6-section-grid mobile-sec-item" id="monthlyChipsSection">
       <!-- Monthly Revenue Card -->
       <div class="card" id="monthlyRevSection">
         <div class="card-title">
@@ -1638,7 +1659,7 @@
     </section>
 
     <!-- v6.0 Dividend Stability Analysis Section (Auto-open for Non-Tech; Collapsible/Expandable for Tech Option 2) -->
-    <section class="card" id="dividendSection" style="margin-bottom:14px;">
+    <section class="card mobile-sec-item" id="dividendSection" style="margin-bottom:14px;">
       <div class="card-title">
         <div>
           <span class="glossary-trigger" onclick="openGlossary('dividendStability')">💰 歷年配息穩定度與盈餘配發率分析 <span class="q-badge">?</span></span>
@@ -1669,8 +1690,6 @@
         </div>
       </div>
     </section>
-
-    </div><!-- END #mobileSecondaryBlocks -->
 
     <!-- [E] Mobile-only Quick Entry Button (Table is hidden from main flow and viewed on its own dedicated page) -->
     <button class="mobile-fintable-cta no-print" id="mobileFinTableCta" onclick="openFinancialTablePage()">
@@ -1997,12 +2016,19 @@
   <!-- 1. Changelog Modal (Full Trajectory v4.0 -> v5.0 -> v5.1) -->
   <div class="modal-backdrop" id="changelogModal">
     <div class="modal" style="max-width:650px;">
-      <h2>📜 版本改版軌跡與更新重點（v4.0 → v6.0 → v7.0 → v7.1 → v7.2）</h2>
+      <h2>📜 版本改版軌跡與更新重點（v4.0 → v6.0 → v7.0 → v7.2 → v7.3）</h2>
       <p>完整記錄系統從 v4.0 至今的核心功能演進與問題修復：</p>
 
       <div class="changelog-ver-title">
-        <span>🚀 v7.2 雙模式自適應版（手機白底精簡 × 電腦黑底完整）</span>
+        <span>🚀 v7.3 手機版精簡優化（隱藏研發率覆寫列 ＋ 納入 5 年估值河流圖）</span>
         <span class="changelog-tag-new">目前最新版本</span>
+      </div>
+      <div class="changelog-item"><strong>1. 手機版自動隱藏「🔬 研發費用率精準覆寫」提示列：</strong>查詢半導體／生技股時不再於手機頂部佔用版面（背後仍自動以營業費用率無縫計分；電腦版維持完整覆寫功能）。</div>
+      <div class="changelog-item"><strong>2. 手機版主分頁直接加入「🌊 5 年歷史估值河流圖與位階百分位」：</strong>緊接在 4×3 估值矩陣下方即時呈現 P/E・P/B 河流圖與 5 年位階彩條，並支援一鍵切換 P/E・P/B 模式；點選上方「💎 股價合理區間」卡可直接捲動至河流圖。</div>
+
+      <div class="changelog-ver-title">
+        <span>📦 v7.2 改版重點</span>
+        <span style="font-size:11.5px; color:var(--muted);">手機白底精簡 × 電腦黑底完整雙模式切換</span>
       </div>
       <div class="changelog-item"><strong>1. 自動偵測裝置＋頂部一鍵手動切換：</strong>手機開啟預設進入「<strong>📱 手機精簡版（白底）</strong>」，電腦開啟預設進入「<strong>💻 電腦完整版（黑底）</strong>」，隨時可點頂部按鈕手動互切，並自動同步所有圖表與瀏覽器狀態列主題色。</div>
       <div class="changelog-item"><strong>2. iPhone 16 Pro 專屬五大核心區塊精簡排版：</strong>手機主分頁僅保留<strong>① 財報分數（含股價與月營收）</strong>、<strong>② 籌碼面狀態</strong>、<strong>③ 股價合理區間（含 5 年位階條）</strong>、<strong>④ 歷年配息狀況（含近 5 年迷你股利柱狀）</strong>、<strong>⑤ 4×3 估值矩陣</strong>，資訊零壓迫。</div>
@@ -2083,7 +2109,7 @@
       <div class="changelog-item" style="border-left-color:var(--purple);"><strong>3. 民國季別白話化、財報小精靈、指標百科、觀察清單與 PDF 報告：</strong>全面取代 T-1/T-2/T-4 代號，新增可點擊白話百科、觀察清單總覽、加密設定檔匯出及 A4 白底 PDF 報告輸出。</div>
 
       <div class="modal-actions">
-        <button class="btn btn-primary" onclick="dismissChangelog()">我知道了，開始使用財報營盈贏 v7.2！</button>
+        <button class="btn btn-primary" onclick="dismissChangelog()">我知道了，開始使用財報營盈贏 v7.3！</button>
       </div>
     </div>
   </div>
@@ -2385,7 +2411,7 @@
 // ============================================================
 // 1. CONSTANTS, GLOSSARY & 10 INDUSTRY TEMPLATES
 // ============================================================
-const APP_VERSION = "7.2";
+const APP_VERSION = "7.3";
 let chartQuarterCount = 8; // Default 2 years (24 months = 8 quarters)
 
 const GLOSSARY = {
@@ -5876,7 +5902,6 @@ function setRiverMode(mode) {
 }
 
 function renderValuationRiver(dataset, evalRes, indKey) {
-  if (isMobileSecondaryHidden()) { secondaryChartsDirty = true; return; }
   const txtCol = isLightThemeActive() ? "#1e293b" : "#94a3b8";
   const legCol = isLightThemeActive() ? "#0f172a" : "#cbd5e1";
   const gridLine = isLightThemeActive() ? "#e2e8f0" : "#1e293b";
@@ -5906,7 +5931,7 @@ function renderValuationRiver(dataset, evalRes, indKey) {
   charts.riverChart.setOption({
     tooltip: { trigger: "axis", backgroundColor: isLightThemeActive() ? "#ffffff" : "#0f172a", borderColor: isLightThemeActive() ? "#cbd5e1" : "#334155", textStyle: { color: isLightThemeActive() ? "#0f172a" : "#f1f5f9" }, valueFormatter: v => v != null ? `${v} 倍` : "N/A" },
     legend: { type: "scroll", data: [`歷史 ${mode.toUpperCase()}`, "90% 極高", "70% 偏高", "50% 中位", "30% 低檔", "10% 極低"], textStyle: { color: legCol }, top: 0 },
-    grid: { left: 44, right: 20, top: 38, bottom: 24 },
+    grid: { left: document.body.classList.contains("mobile-mode") ? 36 : 44, right: 16, top: 38, bottom: 24 },
     xAxis: { type: "category", data: xLabels, axisLabel: { color: txtCol, fontSize: 11 } },
     yAxis: { type: "value", name: "倍", nameTextStyle: { color: txtCol }, axisLabel: { color: txtCol }, splitLine: { lineStyle: { color: gridLine } } },
     series: [
@@ -5917,11 +5942,12 @@ function renderValuationRiver(dataset, evalRes, indKey) {
       { name: "10% 極低", type: "line", symbol: "none", lineStyle: { width: 1.2, type: "dashed", color: "#10b981" }, data: pts.map(() => stats.q10) },
       {
         name: `歷史 ${mode.toUpperCase()}`, type: "line", smooth: true, symbolSize: 4,
-        lineStyle: { width: 2.6, color: "#38bdf8" }, itemStyle: { color: "#38bdf8" },
-        areaStyle: { color: "rgba(56,189,248,0.12)" }, data: vals
+        lineStyle: { width: 2.6, color: isLightThemeActive() ? "#0284c7" : "#38bdf8" }, itemStyle: { color: isLightThemeActive() ? "#0284c7" : "#38bdf8" },
+        areaStyle: { color: isLightThemeActive() ? "rgba(2,132,199,0.12)" : "rgba(56,189,248,0.12)" }, data: vals
       }
     ]
   }, true);
+  setTimeout(() => charts.riverChart?.resize(), 40);
 }
 
 // [C & D] Render Clean Live Stock News (Side-by-Side with Financial Health Score Card)
